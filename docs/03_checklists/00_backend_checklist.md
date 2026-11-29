@@ -151,14 +151,14 @@ Future epochs are not supported. Before adding them, preserve the source time sc
 
 ## 10. Add the Image Gallery Service
 
-- [ ] Verify the current NASA Image and Video Library API contract and asset usage requirements.
-- [ ] Implement curated or constrained Voyager image search in a separate service.
-- [ ] Resolve usable asset URLs according to the actual API response structure.
-- [ ] Normalize titles, descriptions, dates, image URLs, source links, and credits.
-- [ ] Return bounded results with pagination if needed.
-- [ ] Cache results independently of spacecraft positions.
-- [ ] Handle absent images and metadata fields.
-- [ ] Expose `GET /api/images` with a response model.
+- [x] Verify the NASA Image and Video Library API response shape and preserve asset-specific credits and source links.
+- [x] Implement constrained Voyager image search in a separate NASA Images service.
+- [x] Resolve usable image and thumbnail URLs from `links` entries.
+- [x] Normalize titles, descriptions, dates, image URLs, source links, centers and credits.
+- [x] Return bounded results with validated `page` and `page_size` values.
+- [x] Cache NASA results independently of spacecraft positions.
+- [x] Skip unusable items and preserve optional absent metadata as `null`.
+- [x] Expose `GET /api/images` with a Pydantic response model.
 
 **Completion:** The gallery route returns relevant images with attribution and usable URLs. Separate image storage is not required initially.
 
@@ -224,4 +224,4 @@ Do these checks alongside the relevant phases; do not defer all validation until
 
 ## Immediate Next Action
 
-Begin **Phase 10** by selecting the NASA Image and Video Library integration, or begin frontend planning only after the frontend request-path verification remains available for later browser testing.
+Begin **Phase 11** by defining and verifying curated mission milestones for the timeline route.

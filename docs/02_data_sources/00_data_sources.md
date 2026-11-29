@@ -221,25 +221,20 @@ round_trip_seconds = 2 * one_way_seconds
 
 Use Earth-relative distance, not the existing Sun-relative distance. Label the approximation: it ignores motion during signal travel and spacecraft/ground processing or scheduling delays. If Horizons-provided light time is used instead, document its convention and avoid applying corrections twice.
 
-## 3. NASA Image and Video Library — Planned
+## 3. NASA Image and Video Library
 
 - [Official library](https://images.nasa.gov/)
-- Candidate API request: `https://images-api.nasa.gov/search?q=voyager&media_type=image`
+- Search endpoint: `https://images-api.nasa.gov/search`
+- Implemented query shape: `q=Voyager 1|Voyager 2`, `media_type=image`, bounded `page` and `page_size`.
 - Purpose: Historic mission images with descriptive metadata and source attribution.
 
-No image response or asset-resolution workflow has been verified in this project yet. The URL above is a starting point, not a completed integration contract.
+The verified response envelope contains `collection.metadata.total_hits`, `collection.items`, item `data` metadata, item `href`, and item `links`. Asset links provide alternate, canonical and preview image URLs.
 
-Before implementation:
+The backend normalizes `nasa_id`, title, description, date, center, secondary creator, collection URL, image URL and thumbnail URL. Missing optional metadata is omitted or represented as `null`; items without a usable identifier, title, collection URL or image URL are skipped.
 
-- [ ] Verify the current official API documentation and access requirements.
-- [ ] Inspect search results, pagination, asset references, and available image sizes.
-- [ ] Distinguish images taken by Voyager from images depicting the spacecraft or unrelated search matches.
-- [ ] Define a curated selection or search-filtering strategy.
-- [ ] Preserve source identifiers, titles, descriptions, dates, credits, and source links where available.
-- [ ] Check individual asset rights and current usage policies.
-- [ ] Decide how to handle absent metadata, broken URLs, and unavailable results.
+Search results remain constrained to a single Voyager spacecraft and bounded pagination. They are cached separately from spacecraft-position data. Individual asset credits and usage terms are preserved, not assumed to be uniform or blanket public-domain.
 
-Do not infer that a library asset's date is necessarily the original image-capture date without checking its metadata meaning. Render upstream descriptions as untrusted text rather than raw HTML.
+The upstream descriptions and titles are treated as untrusted text. The frontend should not render them as HTML.
 
 ## 4. NASA/JPL Mission Publications — Planned
 

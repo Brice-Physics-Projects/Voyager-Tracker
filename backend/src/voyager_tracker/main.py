@@ -1,6 +1,7 @@
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
+from voyager_tracker.api.images import router as images_router
 from voyager_tracker.api.spacecraft import router as spacecraft_router
 from voyager_tracker.core.config import frontend_origins
 
@@ -21,6 +22,7 @@ def create_app() -> FastAPI:
         allow_headers=["*"],
     )
     application.include_router(spacecraft_router)
+    application.include_router(images_router)
 
     @application.get("/health")
     def health_check():
