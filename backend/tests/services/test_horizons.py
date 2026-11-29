@@ -8,6 +8,7 @@ from typing import Literal, cast
 import httpx2
 import pytest
 
+from voyager_tracker.core.config import cache_setting
 from voyager_tracker.schemas.spacecraft import SpacecraftResponse, SpacecraftState
 from voyager_tracker.services import horizons
 from voyager_tracker.services.horizons import (
@@ -375,7 +376,7 @@ def test_expired_cache_without_stale_budget_returns_error(monkeypatch):
 def test_cache_settings_reject_invalid_values(monkeypatch, value):
     monkeypatch.setenv("VOYAGER_CACHE_TTL_SECONDS", value)
 
-    assert horizons._cache_setting("VOYAGER_CACHE_TTL_SECONDS", 300) == 300
+    assert cache_setting("VOYAGER_CACHE_TTL_SECONDS", 300) == 300
 
 
 def test_cache_returns_isolated_responses(monkeypatch):

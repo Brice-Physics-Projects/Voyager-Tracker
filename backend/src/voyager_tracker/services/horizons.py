@@ -1,15 +1,19 @@
 import csv
 import logging
-import os
 from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
 from json import JSONDecodeError
-from math import hypot, isfinite
+from math import hypot
 from threading import Lock
 from typing import Final, Literal, cast
 
 import httpx2
 
+from voyager_tracker.core.config import (
+    DEFAULT_CACHE_MAX_STALE_SECONDS,
+    DEFAULT_CACHE_TTL_SECONDS,
+    cache_setting,
+)
 from voyager_tracker.schemas.spacecraft import SpacecraftResponse, SpacecraftState
 
 HORIZONS_URL: Final = "https://ssd.jpl.nasa.gov/api/horizons.api"
@@ -354,23 +358,6 @@ def _fetch_current_spacecraft_state(
     )
 
 
-def _cache_setting(name: str, default: float) -> float:
-    raw = os.getenv(name)
-    if raw is None:
-        return default
-    try:
-        value = float(raw)
-    except ValueError:
-        return default
-    if not isfinite(value) or value < 0:
-        return default
-    try:
-        timedelta(seconds=value)
-    except (OverflowError, ValueError):
-        return default
-    return value
-
-
 def clear_current_state_cache() -> None:
     with _STATE_CACHE_LOCK:
         _STATE_CACHE.clear()
@@ -412,9 +399,9 @@ def get_current_spacecraft_state(
                 stale_entry = _STATE_CACHE.get(key)
             if stale_entry:
                 stale_limit = timedelta(
-                    seconds=_cache_setting(
+                    seconds=cache_setting(
                         "VOYAGER_CACHE_MAX_STALE_SECONDS",
-                        3600,
+                        DEFAULT_CACHE_MAX_STALE_SECONDS,
                     )
                 )
                 if (
@@ -430,7 +417,12 @@ def get_current_spacecraft_state(
                     )
             raise
 
-        ttl = timedelta(seconds=_cache_setting("VOYAGER_CACHE_TTL_SECONDS", 300))
+        ttl = timedelta(
+            seconds=cache_setting(
+                "VOYAGER_CACHE_TTL_SECONDS",
+                DEFAULT_CACHE_TTL_SECONDS,
+            )
+        )
         expires_at = datetime.now(UTC) + ttl
         cached = response.model_copy(
             update={

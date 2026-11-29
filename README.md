@@ -120,7 +120,7 @@ From `backend/`:
 
 ```bash
 uv sync
-uv run uvicorn app.main:app --reload
+uv run uvicorn voyager_tracker.main:app --reload
 ```
 
 Use `uv add` when introducing backend dependencies and commit both `pyproject.toml` and `uv.lock`. An activated virtual environment is not required when using `uv run`.
@@ -138,11 +138,11 @@ npm run dev
 
 | Variable | Example | Purpose |
 | --- | --- | --- |
-| `NEXT_PUBLIC_API_BASE_URL` | `http://localhost:8000` | Backend URL visible to the browser |
 | `FRONTEND_ORIGIN` | `http://localhost:3000` | Allowed browser origin for backend CORS |
-| `CACHE_TTL_SECONDS` | `3600` | Initial position-cache lifetime |
+| `VOYAGER_CACHE_TTL_SECONDS` | `300` | Position-cache lifetime in seconds |
+| `VOYAGER_CACHE_MAX_STALE_SECONDS` | `3600` | Maximum age of stale cached positions |
 
-These variable names are proposed application settings. Implement configuration parsing before relying on them. Commit an `.env.example` with placeholders and exclude local secret files from Git. Never place secrets in variables prefixed with `NEXT_PUBLIC_`.
+Configuration is parsed by `voyager_tracker.core.config`. Copy `.env.example` to `backend/.env`; existing process environment variables take precedence. Local secret files are excluded from Git.
 
 ## Build Phases
 

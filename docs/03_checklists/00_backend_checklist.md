@@ -139,12 +139,12 @@ Future epochs are not supported. Before adding them, preserve the source time sc
 
 ## 9. Prepare the Frontend Connection
 
-- [ ] Centralize backend configuration when needed; use `pydantic-settings` only if its features are useful.
-- [ ] Configure CORS for the specific local frontend origin if browser requests go directly to FastAPI.
-- [ ] Document environment variables and defaults.
-- [ ] Add a safe `.env.example` without credentials.
-- [ ] Keep the HTTP response schema consistent and document any changes.
-- [ ] Verify the chosen frontend request path can read the spacecraft endpoint.
+- [x] Centralize backend environment parsing in `core/config.py`; no `pydantic-settings` dependency is needed.
+- [x] Configure CORS for `FRONTEND_ORIGIN` (comma-separated origins supported).
+- [x] Document environment variables and defaults.
+- [x] Add a safe `.env.example` without credentials.
+- [x] Keep the HTTP response schema consistent and document any changes.
+- [ ] Verify the chosen frontend request path can read the spacecraft endpoint after a frontend is created.
 
 **Completion:** The frontend can request spacecraft data using the intended local architecture.
 

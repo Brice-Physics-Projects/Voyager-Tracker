@@ -128,6 +128,31 @@ def test_spacecraft_route_is_in_docs(client):
     assert "/api/spacecraft/{spacecraft_id}" in openapi.json()["paths"]
 
 
+def test_cors_allows_configured_origin(client):
+    response = client.options(
+        "/api/spacecraft/voyager-1",
+        headers={
+            "Origin": "http://localhost:3000",
+            "Access-Control-Request-Method": "GET",
+        },
+    )
+
+    assert response.status_code == 200
+    assert response.headers["access-control-allow-origin"] == "http://localhost:3000"
+
+
+def test_cors_rejects_unconfigured_origin(client):
+    response = client.options(
+        "/api/spacecraft/voyager-1",
+        headers={
+            "Origin": "https://example.invalid",
+            "Access-Control-Request-Method": "GET",
+        },
+    )
+
+    assert "access-control-allow-origin" not in response.headers
+
+
 @pytest.mark.parametrize(
     ("error", "status"),
     [
