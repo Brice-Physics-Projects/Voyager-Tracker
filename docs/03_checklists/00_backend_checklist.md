@@ -112,11 +112,11 @@ Future epochs are not supported. Before adding them, preserve the source time sc
 
 ## 7. Add Voyager 2 and Combined Summaries
 
-- [ ] Extend spacecraft configuration to include Voyager 2.
-- [ ] Reuse request and parsing logic without duplicating the service.
-- [ ] Verify Voyager 2 values using the same query conventions.
-- [ ] Implement `GET /api/spacecraft` for both summaries.
-- [ ] Define how the combined endpoint reports a partial failure when one spacecraft is unavailable.
+- [x] Extend spacecraft configuration to include Voyager 2.
+- [x] Reuse request and parsing logic through shared spacecraft and report functions.
+- [x] Verify Voyager 2 values using the same query conventions.
+- [x] Implement `GET /api/spacecraft` for both summaries.
+- [x] Report partial failure by returning successful spacecraft entries plus explicit unavailable entries.
 
 **Completion:** Both spacecraft are available individually and through a documented summary route.
 

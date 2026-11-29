@@ -1,6 +1,7 @@
 import json
 from datetime import UTC, datetime, timedelta, timezone
 from pathlib import Path
+from typing import Literal, cast
 
 import httpx2
 import pytest
@@ -226,6 +227,48 @@ def test_future_epochs_are_rejected(monkeypatch):
 def test_incompatible_query_parameters_are_rejected(parameter, value):
     with pytest.raises(ValueError, match="Voyager 1 query parameter"):
         horizons.get_voyager_1_states({**VOYAGER_1_SAMPLE_PARAMS, parameter: value})
+
+
+def test_voyager_2_query_and_report_conventions(horizons_fixture):
+    params = {
+        **horizons.VOYAGER_2_SAMPLE_PARAMS,
+        "START_TIME": "'2026-11-25 23:00'",
+        "STOP_TIME": "'2026-11-26 00:00'",
+    }
+    horizons.validate_spacecraft_params("voyager-2", params)
+    report = horizons_fixture["response"]["result"]
+    report = report.replace(
+        "Voyager 1 (spacecraft) (-31)",
+        "Voyager 2 (spacecraft) (-32)",
+    )
+    horizons.validate_spacecraft_report("voyager-2", report)
+
+
+def test_voyager_2_default_query(monkeypatch):
+    seen = []
+
+    def fetch(params):
+        seen.append(params)
+        return "$$SOE\n$$EOE", datetime.now(UTC)
+
+    monkeypatch.setattr(horizons, "fetch_voyager_1", fetch)
+
+    with pytest.raises(horizons.HorizonsResponseError):
+        horizons.get_voyager_2_states()
+
+    assert seen == [horizons.VOYAGER_2_SAMPLE_PARAMS]
+
+
+def test_invalid_current_spacecraft_id_makes_no_request(monkeypatch):
+    def fail(params):
+        raise AssertionError("an HTTP request was attempted")
+
+    monkeypatch.setattr(horizons, "fetch_voyager_1", fail)
+
+    with pytest.raises(ValueError, match="Unsupported spacecraft ID"):
+        horizons.get_current_spacecraft_state(
+            cast("Literal['voyager-1', 'voyager-2']", "invalid")
+        )
 
 
 @pytest.mark.parametrize(

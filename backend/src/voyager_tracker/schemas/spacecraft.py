@@ -50,7 +50,7 @@ class SpacecraftResponse(BaseModel):
 
     model_config = ConfigDict(allow_inf_nan=False)
 
-    spacecraft: Literal["Voyager 1"]
+    spacecraft: Literal["Voyager 1", "Voyager 2"]
     source: Literal["NASA/JPL Horizons"]
     origin: Literal["Sun"]
     frame: Literal["ICRF"]
@@ -65,3 +65,13 @@ class SpacecraftResponse(BaseModel):
     light_time_method: Literal["geometric approximation"]
     retrieved_at_utc: AwareDatetime
     state: SpacecraftState
+
+
+class UnavailableSpacecraft(BaseModel):
+    spacecraft: Literal["Voyager 1", "Voyager 2"]
+    detail: str
+
+
+class SpacecraftSummary(BaseModel):
+    spacecraft: list[SpacecraftResponse]
+    unavailable: list[UnavailableSpacecraft]

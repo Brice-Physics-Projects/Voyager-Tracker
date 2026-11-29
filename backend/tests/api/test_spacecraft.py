@@ -4,7 +4,7 @@ import httpx2
 import pytest
 from fastapi import HTTPException
 
-from voyager_tracker.api.spacecraft import get_voyager_1_state
+from voyager_tracker.api.spacecraft import get_spacecraft_state, get_voyager_1_state
 from voyager_tracker.main import app
 from voyager_tracker.schemas.spacecraft import SpacecraftResponse, SpacecraftState
 from voyager_tracker.services import horizons
@@ -47,7 +47,11 @@ def response(state):
 
 @pytest.fixture
 def override_voyager_state(monkeypatch, response):
-    monkeypatch.setitem(app.dependency_overrides, get_voyager_1_state, lambda: response)
+    monkeypatch.setitem(
+        app.dependency_overrides,
+        get_spacecraft_state,
+        lambda spacecraft_id: response,
+    )
 
 
 def test_voyager_1_route(client, override_voyager_state):
@@ -61,9 +65,54 @@ def test_voyager_1_route(client, override_voyager_state):
 
 
 def test_invalid_spacecraft_id(client):
-    result = client.get("/api/spacecraft/voyager-2")
+    result = client.get("/api/spacecraft/voyager-3")
 
     assert result.status_code == 422
+
+
+def test_voyager_2_route(client, monkeypatch, response):
+    response.spacecraft = "Voyager 2"
+    monkeypatch.setitem(
+        app.dependency_overrides,
+        get_spacecraft_state,
+        lambda spacecraft_id: response,
+    )
+    result = client.get("/api/spacecraft/voyager-2")
+
+    assert result.status_code == 200
+    assert result.json()["spacecraft"] == "Voyager 2"
+
+
+def test_combined_route_reports_partial_failure(client, monkeypatch, response):
+    def get_state(spacecraft_id):
+        if spacecraft_id == "voyager-1":
+            return response
+        raise horizons.HorizonsResponseError("Voyager 2 unavailable")
+
+    monkeypatch.setattr(horizons, "get_current_spacecraft_state", get_state)
+    result = client.get("/api/spacecraft")
+
+    assert result.status_code == 200
+    assert [item["spacecraft"] for item in result.json()["spacecraft"]] == ["Voyager 1"]
+    assert result.json()["unavailable"] == [
+        {"spacecraft": "Voyager 2", "detail": "invalid upstream data"}
+    ]
+
+
+def test_combined_route_classifies_request_error(client, monkeypatch):
+    request = httpx2.Request("GET", "https://example.com")
+
+    def fail(spacecraft_id):
+        raise httpx2.ReadError("connection dropped", request=request)
+
+    monkeypatch.setattr(horizons, "get_current_spacecraft_state", fail)
+    result = client.get("/api/spacecraft")
+
+    assert result.status_code == 200
+    assert result.json()["unavailable"] == [
+        {"spacecraft": "Voyager 1", "detail": "Horizons unavailable"},
+        {"spacecraft": "Voyager 2", "detail": "Horizons unavailable"},
+    ]
 
 
 def test_spacecraft_route_is_in_docs(client):
