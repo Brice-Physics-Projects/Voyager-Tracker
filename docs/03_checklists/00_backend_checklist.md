@@ -2,7 +2,9 @@
 
 Use this as the backend implementation roadmap. Check an item only after its completion criteria are met. Record troubleshooting, decisions, and session results separately in `docs/99_dev_diary/`.
 
-Prioritize a minimal current-time Voyager 1 endpoint and its tests before expanding to both spacecraft, caching, images, and the timeline. A thin frontend can be tried against that endpoint without waiting for every backend phase.
+Spacecraft, image, and timeline routes are implemented; the frontend and
+deployment remain unfinished. Use the frontend checklist for interface work and
+the open items below for outstanding backend verification.
 
 ## 1. Project Foundation
 
@@ -114,7 +116,7 @@ Future epochs are not supported. Before adding them, preserve the source time sc
 
 - [x] Extend spacecraft configuration to include Voyager 2.
 - [x] Reuse request and parsing logic through shared spacecraft and report functions.
-- [x] Verify Voyager 2 values using the same query conventions.
+- [ ] Independently verify recorded Voyager 2 values using the same query conventions.
 - [x] Implement `GET /api/spacecraft` for both summaries.
 - [x] Report partial failure by returning successful spacecraft entries plus explicit unavailable entries.
 
@@ -151,7 +153,8 @@ Future epochs are not supported. Before adding them, preserve the source time sc
 
 ## 10. Add the Image Gallery Service
 
-- [x] Verify the NASA Image and Video Library API response shape and preserve asset-specific credits and source links.
+- [x] Inspect the NASA Image and Video Library response shape and preserve available `secondary_creator` credits and source links.
+- [ ] Verify asset-specific credits and usage terms before displaying or reusing images.
 - [x] Implement constrained Voyager image search in a separate NASA Images service.
 - [x] Resolve usable image and thumbnail URLs from `links` entries.
 - [x] Normalize titles, descriptions, dates, image URLs, source links, centers and credits.
@@ -160,16 +163,17 @@ Future epochs are not supported. Before adding them, preserve the source time sc
 - [x] Skip unusable items and preserve optional absent metadata as `null`.
 - [x] Expose `GET /api/images` with a Pydantic response model.
 
-**Completion:** The gallery route returns relevant images with attribution and usable URLs. Separate image storage is not required initially.
+**Completion:** The gallery route returns usable image results with available attribution. Relevance and asset-specific usage terms require review. Separate image storage is not required initially.
 
 ## 11. Add the Mission Timeline
 
-- [ ] Define a milestone schema with spacecraft, date, title, description, and source URL.
-- [ ] Curate and verify the initial milestones.
-- [ ] Package timeline data inside `src/voyager_tracker/` so Hatchling includes it in the build.
-- [ ] Load data with `importlib.resources`, not paths relative to the terminal's working directory.
-- [ ] Validate records and chronological ordering.
-- [ ] Expose `GET /api/timeline`.
+- [x] Define a milestone schema with spacecraft, date, title, description, and source URL.
+- [x] Curate initial mission milestones with NASA Voyager timeline source links.
+- [ ] Verify each curated milestone and date against its cited source and record the review.
+- [x] Package timeline data inside `src/voyager_tracker/data/` for Hatchling inclusion.
+- [x] Load data with `importlib.resources`, not paths relative to the terminal working directory.
+- [x] Validate records and chronological ordering.
+- [x] Expose `GET /api/timeline` with optional spacecraft filtering.
 
 **Completion:** The timeline endpoint returns validated, sourced milestones locally and in the deployment layout.
 
@@ -185,9 +189,9 @@ Do these checks alongside the relevant phases; do not defer all validation until
 - [x] Test that upstream failures return the documented status codes and error schema.
 - [x] Test cache hits, expiration, and upstream failure behavior; test stale limits if fallback is implemented.
 - [x] Test partial failures for the combined spacecraft endpoint.
-- [x] Verify recorded Voyager 2 Sun/Earth numeric components against live official Horizons output.
+- [ ] **[BE-AUD-007] [High]** Independently compare recorded Voyager 2 Sun/Earth numeric components against official Horizons output and document the evidence. The fixture's verification metadata is not substantiated by its numeric test; the historical audit resolution checkbox is not sufficient evidence.
 - [x] Verify CORS allowed/denied behavior with explicitly constructed app environments.
-- [ ] Test gallery normalization and timeline validation.
+- [x] Test gallery normalization and timeline validation.
 - [x] Keep routine tests independent of live NASA/JPL availability.
 - [ ] Document a separate manual live-data verification procedure.
 - [ ] **[BE-AUD-006]** Before refreshing a fixture, validate the captured ephemeris table and expected sample rows and preserve the existing fixture on failure.
@@ -210,7 +214,7 @@ Do these checks alongside the relevant phases; do not defer all validation until
 - [ ] Understand that an in-memory cache is separate for each worker and resets on restart.
 - [ ] Verify public health, spacecraft, image, and timeline routes.
 - [ ] Confirm logs and error responses are useful without exposing internals.
-- [ ] **[BE-AUD-005]** Update README backend status, dependency names, and startup command to match the implemented package.
+- [x] **[BE-AUD-005]** Update README backend status, dependency names, and startup command to match the implemented package.
 - [ ] Update the project documentation with actual setup and deployment commands.
 
 **Completion:** The deployed backend supports the frontend and handles unavailable upstream services predictably.
@@ -224,4 +228,4 @@ Do these checks alongside the relevant phases; do not defer all validation until
 
 ## Immediate Next Action
 
-Begin **Phase 11** by defining and verifying curated mission milestones for the timeline route.
+Begin **Phase 12** cross-cutting verification or **Phase 13** deployment preparation; frontend implementation can proceed separately.

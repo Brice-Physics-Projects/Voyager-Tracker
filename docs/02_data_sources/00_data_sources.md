@@ -2,15 +2,15 @@
 
 This document records where application data comes from, how it is interpreted, and what has been verified. Update it when integrations or query conventions change. Use the development diary for chronological implementation history.
 
-Last documented: October 19, 2026.
+Last documented: November 29, 2026.
 
 ## Integration Status
 
 | Source | Intended use | Status |
 | --- | --- | --- |
-| JPL Horizons | Calculated spacecraft positions and velocities | Voyager 1 fixed sample fetched and parsed successfully |
-| NASA Image and Video Library | Historic mission images and metadata | Planned; response contract not yet verified in this project |
-| NASA/JPL mission publications | Curated milestones and mission updates | Planned; no automated feed implemented |
+| JPL Horizons | Calculated spacecraft positions and velocities | Both targets implemented; Voyager 1 sample compared with official output; independent Voyager 2 numeric verification remains open |
+| NASA Image and Video Library | Historic mission images and metadata | Search integration implemented; asset-specific usage terms still require review |
+| NASA/JPL mission publications | Curated milestones and mission updates | Local timeline implemented; no automated feed |
 | Planetary Data System (PDS) | Optional archival science data and images | Future exploration; no specific dataset selected |
 
 ## 1. JPL Horizons
@@ -32,21 +32,22 @@ Horizons supplies the calculated position and velocity data used by the initial 
 | Request and parsing service | `backend/src/voyager_tracker/services/horizons.py` |
 | Parsed state model | `backend/src/voyager_tracker/schemas/spacecraft.py` |
 | Public response contract | `SpacecraftResponse` in `backend/src/voyager_tracker/schemas/spacecraft.py` |
-| Fetch report and retrieval time | `fetch_voyager_1()` |
+| Fetch report and retrieval time | `fetch_voyager_1()` (shared for both targets) |
 | Extract table | `extract_ephemeris_rows()` |
 | Parse row | `parse_ephemeris_row()` |
 | Combined workflow | `get_voyager_1_states()` |
-| Latest whole-hour response | `get_current_voyager_1_state()` |
+| Latest whole-hour response and cache | `get_current_spacecraft_state()` |
 
-The fixed sample remains the default for `get_voyager_1_states()`. For a recent
-position, `get_current_voyager_1_state()` rounds the current UTC time down to the
-hour, requests that epoch and the preceding hour, and returns the last state
-and its provenance without interpolation. The state can be more than an hour
-old if the upstream request is slow. The current-time
+The fixed samples remain the defaults for `get_voyager_1_states()` and
+`get_voyager_2_states()`. For a recent position, the current-state service
+rounds UTC down to the hour, requests that epoch and the preceding hour for
+both Sun and Earth centers, and returns the latest matching state without
+interpolation. The state can be more than an hour old if the upstream request
+is slow or a stale response is returned. The current-time
 query is restricted to the conservative 1981-01-01 through 2100-01-01
 trajectory interval, with the upper bound exclusive; requests outside that
-interval fail explicitly. The service does not yet expose a spacecraft HTTP
-endpoint.
+interval fail explicitly. The individual and combined spacecraft routes expose
+these responses.
 
 The recorded response and its request metadata are in
 `backend/tests/fixtures/horizons/voyager_1_sun_vectors_2026-10-19.json`.
@@ -59,7 +60,7 @@ from `backend/` and review the resulting diff.
 | Spacecraft | Horizons identifier | Project verification |
 | --- | --- | --- |
 | Voyager 1 | `-31` | Confirmed by the returned report |
-| Voyager 2 | `-32` | Planned; not yet queried in this project |
+| Voyager 2 | `-32` | Implemented; fixture values still need an independently recorded comparison with official output |
 
 ### Verified Sample Query
 
@@ -175,10 +176,10 @@ The report's `Revised: Aug 19, 2022` heading is not the position epoch. The veri
 
 The `SpacecraftResponse` contract contains the state, spacecraft identity, source,
 Sun origin, ICRF frame, UTC time scale, units, geometric correction, and retrieval
-time. The service populates it using the time when the upstream response was
-received, not the position epoch; no endpoint or cache exists yet. A future
-cache must preserve that original retrieval time. Trajectory provenance is not
-yet included in the response.
+time, along with Earth distance, signal-delay approximations and cache metadata.
+Retrieval time is the later of the two upstream response times, not the position
+epoch, and is preserved on cache hits. Trajectory revision is not included in
+the response.
 
 ### Limitations
 
@@ -194,19 +195,15 @@ yet included in the response.
 
 Currently implemented checks include an HTTP timeout, HTTP status checking, an API-level `error` check, table-marker checks, expected field count, and numerical/model conversion.
 
-HTTP status, connection, and timeout errors retain their `httpx2` types.
-Invalid JSON, API errors, malformed reports, uncertain epochs, and unexpected
-current-time epochs raise `HorizonsResponseError`; malformed report errors retain
-their original cause. Route-level error responses remain to be implemented.
-
-Before exposing the service publicly:
-
-- [ ] Add controlled handling for timeouts, invalid JSON, API errors, missing or malformed rows, and unsupported targets.
-- [ ] Verify the reported target, origin, frame, units, and dates against the requested configuration.
-- [ ] Add parsing tests using recorded response fixtures.
-- [ ] Add known-input checks for vector magnitudes.
-- [ ] Define how empty results and partial failures are represented.
-- [x] Compare selected values with the same query parameters in official Horizons output.
+HTTP status, connection, and timeout errors retain their `httpx2` types in the
+service. Invalid JSON, API errors, malformed reports, uncertain epochs, and
+unexpected current-time epochs raise `HorizonsResponseError`. Individual routes
+map recognized failures to 502, 503, or 504; the combined route reports
+recognized failures in `unavailable` while retaining successes. Routine tests
+use fixtures and mocked requests. The Voyager 2 fixture contains table rows but
+its retrieval timestamp and independent verification claim have not been
+substantiated; its numeric test compares parsed values with constants, not a
+fresh official response.
 
 ## 2. Earth-Relative Distance and Signal Delay
 
@@ -232,16 +229,27 @@ The verified response envelope contains `collection.metadata.total_hits`, `colle
 
 The backend normalizes `nasa_id`, title, description, date, center, secondary creator, collection URL, image URL and thumbnail URL. Missing optional metadata is omitted or represented as `null`; items without a usable identifier, title, collection URL or image URL are skipped.
 
-Search results remain constrained to a single Voyager spacecraft and bounded pagination. They are cached separately from spacecraft-position data. Individual asset credits and usage terms are preserved, not assumed to be uniform or blanket public-domain.
+The search query is selected for one Voyager spacecraft, but relevance of each
+upstream result is not independently verified. Pagination is bounded to pages
+1–100 and page sizes 1–20. Results are cached separately from positions. The
+backend maps `secondary_creator` to an optional credit; it does not retrieve or
+verify asset-specific usage terms. Review each asset's credits and terms rather
+than assuming a blanket public-domain status.
 
 The upstream descriptions and titles are treated as untrusted text. The frontend should not render them as HTML.
 
-## 4. NASA/JPL Mission Publications — Planned
+## 4. NASA/JPL Mission Publications
 
 - [NASA Voyager mission page](https://science.nasa.gov/mission/voyager/)
 - Purpose: Manually curated milestones, mission context, and dated status updates.
 
-The project will not scrape mission webpages. No automated status API has been verified. Curated entries should preserve:
+The project stores a small curated timeline in
+`backend/src/voyager_tracker/data/timeline.json` rather than scraping mission
+webpages. The loader validates entries and chronological order; the API supports
+an optional spacecraft filter. No automated status API has been verified.
+Current entries contain spacecraft, event date, title, description, and source
+URL. They do not contain publication or last-reviewed dates. If status updates
+are added, preserve:
 
 | Field | Purpose |
 | --- | --- |
@@ -265,14 +273,20 @@ No dataset, collection, product format, or access endpoint has been selected. PD
 
 ### Caching
 
-Caching is planned, not implemented. Begin with a configurable in-memory cache and define:
+Position cache keys contain spacecraft and requested start/stop epochs; origin,
+frame, units, and correction are fixed by the service. The default TTL is 300
+seconds. On refresh failure, an entry for the same key may be returned as stale
+if its retrieval age is at most 3600 seconds. A new hour uses a different key,
+so a previous hour's entry is not a fallback. The current fallback catches
+unexpected exceptions as well as upstream failures; narrowing it remains open
+as BE-AUD-009.
 
-- Cache keys that include target, origin, epoch selection, frame, units, and correction settings.
-- Separate expiration policies for position data, image metadata, and curated material.
-- Original retrieval timestamps and a maximum acceptable stale age.
-- Explicit stale-data flags and behavior when no valid cached result exists.
-
-A cache hit must not replace the original retrieval timestamp with the current time. In-memory caches reset on restart and are not automatically shared between workers. Verify current service usage guidance before choosing request frequency; no specific rate limit is assumed here.
+Image searches have a separate cache keyed by spacecraft, page, and page size,
+with a default TTL of 900 seconds and no stale fallback. The timeline is loaded
+locally on request. Caches are process-local, reset on restart, and are not
+shared between workers. Position hits preserve the original retrieval time.
+Verify current service usage guidance before choosing request frequency; no
+specific rate limit is assumed here.
 
 ### Attribution and Rights
 
@@ -280,7 +294,7 @@ Identify NASA/JPL and the applicable data source without suggesting endorsement.
 
 ### Public Response Metadata
 
-The future spacecraft response should make these conventions explicit:
+The spacecraft response exposes these conventions:
 
 - Spacecraft identity and source.
 - Position epoch with time scale.
@@ -288,8 +302,9 @@ The future spacecraft response should make these conventions explicit:
 - Reference origin and frame.
 - Position and velocity units.
 - Geometric versus corrected state convention.
-- Whether results are stale or interpolated.
-- Relevant trajectory provenance where practical.
+- Cache status; states are not interpolated.
+
+Trajectory revision is not exposed and remains a potential future addition.
 
 ### Documentation Maintenance
 
