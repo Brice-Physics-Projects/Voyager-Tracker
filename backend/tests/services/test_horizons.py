@@ -177,6 +177,40 @@ def test_future_epochs_are_rejected(monkeypatch):
         horizons.get_voyager_1_states({**VOYAGER_1_SAMPLE_PARAMS, "TIME_TYPE": "'TDB'"})
 
 
+@pytest.mark.parametrize(
+    ("parameter", "value"),
+    [
+        ("COMMAND", "'499'"),
+        ("CENTER", "'500@399'"),
+        ("REF_SYSTEM", "'J2000'"),
+        ("OUT_UNITS", "'AU-D'"),
+        ("VEC_CORR", "'LT'"),
+    ],
+)
+def test_incompatible_query_parameters_are_rejected(parameter, value):
+    with pytest.raises(ValueError, match="Voyager 1 query parameter"):
+        horizons.get_voyager_1_states({**VOYAGER_1_SAMPLE_PARAMS, parameter: value})
+
+
+@pytest.mark.parametrize(
+    ("old", "new"),
+    [
+        ("Voyager 1 (spacecraft) (-31)", "Earth (399)"),
+        ("Sun (10)", "Earth (399)"),
+        ("Reference frame : ICRF", "Reference frame : J2000"),
+        ("Output units    : KM-S", "Output units    : AU-D"),
+        (
+            "Output type     : GEOMETRIC cartesian states",
+            "Output type     : ASTROMETRIC",
+        ),
+    ],
+)
+def test_report_conventions_are_validated(horizons_fixture, old, new):
+    report = horizons_fixture["response"]["result"].replace(old, new)
+    with pytest.raises(horizons.HorizonsResponseError, match="unexpected"):
+        horizons.validate_voyager_1_report(report)
+
+
 def test_current_query_rejects_unexpected_epochs(monkeypatch):
     monkeypatch.setattr(
         horizons, "current_voyager_1_params", lambda now: VOYAGER_1_SAMPLE_PARAMS

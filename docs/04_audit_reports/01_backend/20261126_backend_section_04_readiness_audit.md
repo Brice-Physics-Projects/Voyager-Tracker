@@ -163,13 +163,13 @@ No findings were identified that block beginning section 5.
 
 ### 11.2 Recommended Before Proceeding
 
-- [ ] **[BE-AUD-001] [High]** Enforce the query conventions required by Sun-relative km-labeled states and test incompatible parameters.
-- [ ] **[BE-AUD-002] [High]** Validate returned target, origin, frame, units and correction before applying fixed response metadata.
-- [ ] **[BE-AUD-003] [Medium]** Configure and verify Dependabot uv lockfile updates.
+- [x] **[BE-AUD-001] [High]** Enforce the query conventions required by Sun-relative km-labeled states and test incompatible parameters.
+- [x] **[BE-AUD-002] [High]** Validate returned target, origin, frame, units and correction before applying fixed response metadata.
+- [x] **[BE-AUD-003] [Medium]** Configure and verify Dependabot uv lockfile updates.
 
 ### 11.3 Address During the Next Checklist Section
 
-- [ ] **[BE-AUD-004] [Medium]** Reject non-finite derived magnitudes and test overflowing finite components before exposing the route.
+- [x] **[BE-AUD-004] [Medium]** Reject non-finite derived magnitudes and test overflowing finite components before exposing the route.
 
 ### 11.4 Deferred to Later Development Milestones
 

@@ -74,6 +74,8 @@ Start with Voyager 1 and a Sun-centered position request. Verify current officia
 - [x] Reject non-finite numeric values and test malformed rows, invalid tables, and API-error responses.
 - [x] Handle upstream and parsing failures explicitly; introduce project exception types if needed to distinguish response behavior.
 - [x] Compare parsed results with the same query in the Horizons interface or official output.
+- [x] Reject incompatible query conventions and validate returned report conventions before fixed scientific metadata.
+- [x] Reject derived non-finite magnitudes when finite upstream components overflow.
 
 **Completion:** The service returns a validated application model rather than an unprocessed upstream response.
 
@@ -185,6 +187,7 @@ Do these checks alongside the relevant phases; do not defer all validation until
 - [ ] Test gallery normalization and timeline validation.
 - [ ] Keep routine tests independent of live NASA/JPL availability.
 - [ ] Document a separate manual live-data verification procedure.
+- [ ] **[BE-AUD-006]** Before refreshing a fixture, validate the captured ephemeris table and expected sample rows and preserve the existing fixture on failure.
 - [ ] Run the relevant checks before each completed feature is committed.
 
 **Completion:** Core calculations, parsing, and failure behavior have repeatable checks.
@@ -203,6 +206,7 @@ Do these checks alongside the relevant phases; do not defer all validation until
 - [ ] Understand that an in-memory cache is separate for each worker and resets on restart.
 - [ ] Verify public health, spacecraft, image, and timeline routes.
 - [ ] Confirm logs and error responses are useful without exposing internals.
+- [ ] **[BE-AUD-005]** Update README backend status, dependency names, and startup command to match the implemented package.
 - [ ] Update the project documentation with actual setup and deployment commands.
 
 **Completion:** The deployed backend supports the frontend and handles unavailable upstream services predictably.

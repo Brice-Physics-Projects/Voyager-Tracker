@@ -1,7 +1,13 @@
-from math import hypot
+from math import hypot, isfinite
 from typing import Literal
 
-from pydantic import AwareDatetime, BaseModel, ConfigDict, computed_field
+from pydantic import (
+    AwareDatetime,
+    BaseModel,
+    ConfigDict,
+    computed_field,
+    model_validator,
+)
 
 
 class SpacecraftState(BaseModel):
@@ -19,6 +25,14 @@ class SpacecraftState(BaseModel):
     vx_km_s: float
     vy_km_s: float
     vz_km_s: float
+
+    @model_validator(mode="after")
+    def reject_overflowing_magnitudes(self):
+        if not isfinite(hypot(self.x_km, self.y_km, self.z_km)):
+            raise ValueError("Distance from Sun is non-finite.")
+        if not isfinite(hypot(self.vx_km_s, self.vy_km_s, self.vz_km_s)):
+            raise ValueError("Speed relative to Sun is non-finite.")
+        return self
 
     @computed_field
     @property

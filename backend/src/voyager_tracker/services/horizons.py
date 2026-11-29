@@ -29,9 +29,38 @@ VOYAGER_1_SAMPLE_PARAMS: Final[dict[str, str]] = {
     "CSV_FORMAT": "'YES'",
 }
 
+_SUPPORTED_TIME_PARAMS: Final = {"START_TIME", "STOP_TIME", "STEP_SIZE", "TIME_TYPE"}
+
 
 class HorizonsResponseError(RuntimeError):
     """Horizons returned an error or an invalid response."""
+
+
+def validate_voyager_1_params(params: dict[str, str]) -> None:
+    """Reject params that would invalidate the fixed scientific conventions."""
+    for key, value in params.items():
+        if key not in VOYAGER_1_SAMPLE_PARAMS:
+            raise ValueError(f"Unsupported Voyager 1 query parameter: {key}")
+        if key not in _SUPPORTED_TIME_PARAMS and value != VOYAGER_1_SAMPLE_PARAMS[key]:
+            raise ValueError(f"Voyager 1 query parameter {key} is not supported.")
+    if params.get("TIME_TYPE", VOYAGER_1_SAMPLE_PARAMS["TIME_TYPE"]) != "'UT'":
+        raise ValueError("Voyager 1 state parsing requires UT epochs.")
+
+
+def validate_voyager_1_report(report: str) -> None:
+    """Reject reports whose conventions do not match public response metadata."""
+    conventions = (
+        ("Target body name: Voyager 1 (spacecraft) (-31)", "target"),
+        ("Center body name: Sun (10)", "origin"),
+        ("Reference frame : ICRF", "frame"),
+        ("Output units    : KM-S", "units"),
+        ("Output type     : GEOMETRIC cartesian states", "correction"),
+    )
+    for marker, convention in conventions:
+        if marker not in report:
+            raise HorizonsResponseError(
+                f"Horizons returned an unexpected {convention} convention."
+            )
 
 
 def fetch_voyager_1(params: dict[str, str] | None = None) -> tuple[str, datetime]:
@@ -132,10 +161,12 @@ def get_voyager_1_states(
     params: dict[str, str] | None = None,
 ) -> list[SpacecraftState]:
     """Fetch and parse Voyager 1 states, defaulting to the fixed sample."""
-    if params is not None and params.get("TIME_TYPE") != "'UT'":
-        raise ValueError("Voyager 1 state parsing requires UT epochs.")
+    if params is not None:
+        validate_voyager_1_params(params)
     report, _ = fetch_voyager_1(params)
-    return parse_voyager_1_report(report)
+    states = parse_voyager_1_report(report)
+    validate_voyager_1_report(report)
+    return states
 
 
 def current_voyager_1_params(now: datetime) -> dict[str, str]:
@@ -169,6 +200,7 @@ def get_current_voyager_1_state() -> SpacecraftResponse:
         or states[1].epoch_utc != expected
     ):
         raise HorizonsResponseError("Horizons returned unexpected current-time epochs.")
+    validate_voyager_1_report(report)
     return SpacecraftResponse(
         spacecraft="Voyager 1",
         source="NASA/JPL Horizons",

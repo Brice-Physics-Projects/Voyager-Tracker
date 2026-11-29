@@ -1,5 +1,8 @@
 from datetime import UTC, datetime
 
+import pytest
+from pydantic import ValidationError
+
 from voyager_tracker.schemas.spacecraft import SpacecraftResponse, SpacecraftState
 
 
@@ -29,6 +32,24 @@ def test_derived_values_are_serialized():
 
     assert dumped["distance_from_sun_km"] == 5.0
     assert dumped["speed_relative_to_sun_km_s"] == 10.0
+
+
+@pytest.mark.parametrize(
+    ("field", "message"),
+    [
+        ("position", "Distance from Sun is non-finite"),
+        ("velocity", "Speed relative to Sun is non-finite"),
+    ],
+)
+def test_overflowing_derived_magnitudes_are_rejected(field, message):
+    values = make_state().model_dump()
+    if field == "position":
+        values.update(x_km=1.7e308, y_km=1.7e308, z_km=1.7e308)
+    else:
+        values.update(vx_km_s=1.7e308, vy_km_s=1.7e308, vz_km_s=1.7e308)
+
+    with pytest.raises(ValidationError, match=message):
+        SpacecraftState(**values)
 
 
 def test_spacecraft_response_exposes_provenance_and_state():
