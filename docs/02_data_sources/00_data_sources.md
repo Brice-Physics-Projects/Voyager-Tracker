@@ -31,12 +31,22 @@ Horizons supplies the calculated position and velocity data used by the initial 
 | --- | --- |
 | Request and parsing service | `backend/src/voyager_tracker/services/horizons.py` |
 | Parsed state model | `backend/src/voyager_tracker/schemas/spacecraft.py` |
-| Fetch report | `fetch_voyager_1()` |
+| Public response contract | `SpacecraftResponse` in `backend/src/voyager_tracker/schemas/spacecraft.py` |
+| Fetch report and retrieval time | `fetch_voyager_1()` |
 | Extract table | `extract_ephemeris_rows()` |
 | Parse row | `parse_ephemeris_row()` |
 | Combined workflow | `get_voyager_1_states()` |
+| Latest whole-hour response | `get_current_voyager_1_state()` |
 
-The service currently uses fixed sample dates. It does not yet supply current-time positions through a spacecraft HTTP endpoint.
+The fixed sample remains the default for `get_voyager_1_states()`. For a recent
+position, `get_current_voyager_1_state()` rounds the current UTC time down to the
+hour, requests that epoch and the preceding hour, and returns the last state
+and its provenance without interpolation. The state can be more than an hour
+old if the upstream request is slow. The current-time
+query is restricted to the conservative 1981-01-01 through 2100-01-01
+trajectory interval, with the upper bound exclusive; requests outside that
+interval fail explicitly. The service does not yet expose a spacecraft HTTP
+endpoint.
 
 The recorded response and its request metadata are in
 `backend/tests/fixtures/horizons/voyager_1_sun_vectors_2026-10-19.json`.
@@ -106,7 +116,7 @@ Each row in the current format contains:
 | Index | Source column | Application field | Meaning / units |
 | --- | --- | --- | --- |
 | 0 | `JDUT` | `julian_date` | Julian day value on the requested UT time scale |
-| 1 | Calendar Date (UT) | `epoch_utc` | Calendar epoch retained as source text |
+| 1 | Calendar Date (UT) | `epoch_utc` | Sample calendar epoch as a timezone-aware UTC datetime |
 | 2 | `X` | `x_km` | X position component, km |
 | 3 | `Y` | `y_km` | Y position component, km |
 | 4 | `Z` | `z_km` | Z position component, km |
@@ -114,7 +124,7 @@ Each row in the current format contains:
 | 6 | `VY` | `vy_km_s` | Y velocity component, km/s |
 | 7 | `VZ` | `vz_km_s` | Z velocity component, km/s |
 
-Rows end with a trailing comma. The parser removes the resulting final empty field before checking for eight fields. Numerical strings, including scientific notation, are converted to floats. The epoch remains a string such as `A.D. 2026-Oct-19 00:00:00.0000`; timestamp normalization is pending.
+Rows end with a trailing comma. The parser removes the resulting final empty field before checking for eight fields. Numerical strings, including scientific notation, are converted to finite floats. The parser converts the calendar epoch, such as `A.D. 2026-Oct-19 00:00:00.0000`, to a UTC-aware datetime. The service rejects future epochs rather than treating predicted UT as definitive UTC; the current query uses only elapsed hours. Horizons may use the last known leap second for future UT even if the table itself does not show `UT~`. Before accepting future epochs, explicitly preserve that uncertainty and the source time scale.
 
 ### Derived Quantities
 
@@ -134,7 +144,7 @@ These names are valid because the current query is Sun-centered. They must not b
 
 Negative components indicate direction along an axis. Vector magnitudes are nonnegative. Total speed is different from radial recession speed, which measures only the velocity component along the position vector.
 
-The model currently exposes these magnitudes as ordinary Python properties. They are not automatically included in Pydantic JSON serialization. A public response schema must explicitly expose the intended calculated values.
+The model exposes these magnitudes as Pydantic computed fields, including in serialized output. A public response schema must expose the intended calculated values.
 
 ### Observed Sample Results
 
@@ -144,6 +154,13 @@ The model currently exposes these magnitudes as ordinary Python properties. They
 | 2026-10-19 01:00 | 25,744,747,318 | 16.918 |
 
 These are recorded development outputs, not current-position values or an independent validation dataset. Keep full numerical precision internally and round only for display.
+
+On 2026-11-26 UTC, the two parsed fixture rows were compared with a fresh
+Horizons API text response using the same sample query, changing only `format`
+from `json` to `text`. Both epochs, Julian dates, and all six vector components
+matched the printed output; the report also confirmed Voyager 1, Sun center,
+ICRF, geometric states, km and km/s, and UT. This checks parsing against
+official output, not the physical accuracy of the trajectory.
 
 ### Time and Provenance
 
@@ -156,12 +173,17 @@ Keep the following distinct:
 
 The report's `Revised: Aug 19, 2022` heading is not the position epoch. The verified report identifies the trajectory source as `Voyager_1_ST+refit2022_m` and describes a 2022 refit of historical tracking data followed by extrapolation. It explicitly distinguishes that tracking history from onboard telemetry.
 
-The current parsed state model does not yet carry retrieval time, reference metadata, or trajectory provenance as fields. Add these to the service result/public response before presenting the application as a current tracker.
+The `SpacecraftResponse` contract contains the state, spacecraft identity, source,
+Sun origin, ICRF frame, UTC time scale, units, geometric correction, and retrieval
+time. The service populates it using the time when the upstream response was
+received, not the position epoch; no endpoint or cache exists yet. A future
+cache must preserve that original retrieval time. Trajectory provenance is not
+yet included in the response.
 
 ### Limitations
 
 - Positions are calculated ephemerides, not direct live telemetry measurements.
-- The sample query remains fixed even when the program is run later.
+- The sample query remains fixed even when the program is run later; the separate current query returns the latest whole-hour state.
 - Sun-relative distance is not distance from Earth.
 - Geometric states do not include signal propagation corrections.
 - Query success does not establish the accuracy of the underlying trajectory prediction.
@@ -172,6 +194,11 @@ The current parsed state model does not yet carry retrieval time, reference meta
 
 Currently implemented checks include an HTTP timeout, HTTP status checking, an API-level `error` check, table-marker checks, expected field count, and numerical/model conversion.
 
+HTTP status, connection, and timeout errors retain their `httpx2` types.
+Invalid JSON, API errors, malformed reports, uncertain epochs, and unexpected
+current-time epochs raise `HorizonsResponseError`; malformed report errors retain
+their original cause. Route-level error responses remain to be implemented.
+
 Before exposing the service publicly:
 
 - [ ] Add controlled handling for timeouts, invalid JSON, API errors, missing or malformed rows, and unsupported targets.
@@ -179,7 +206,7 @@ Before exposing the service publicly:
 - [ ] Add parsing tests using recorded response fixtures.
 - [ ] Add known-input checks for vector magnitudes.
 - [ ] Define how empty results and partial failures are represented.
-- [ ] Compare selected values with the same query parameters in the official interface.
+- [x] Compare selected values with the same query parameters in official Horizons output.
 
 ## 2. Planned Earth-Relative Distance and Signal Delay
 

@@ -60,21 +60,26 @@ Start with Voyager 1 and a Sun-centered position request. Verify current officia
 
 ## 4. Parse and Normalize the Data
 
-- [ ] Keep upstream request logic distinct from parsing and calculations; split files only if useful.
+- [x] Keep upstream request logic distinct from parsing and calculations; split files only if useful.
 - [x] Parse the selected epoch and position values from the actual Horizons payload.
 - [x] Define an internal Pydantic model for parsed states in `schemas/` (`SpacecraftState`).
 - [x] Expose derived values (distance, speed) with `@computed_field` so they appear in serialized output.
-- [ ] Define the public response contract; use a separate model when it needs to differ from the internal model.
-- [ ] Include spacecraft identity, epoch, origin, frame, time scale, units, retrieval time, and source.
-- [ ] Normalize the sample's Horizons calendar epoch (`A.D. 2026-Oct-19 00:00:00.0000`) into a timezone-aware `datetime` where UT corresponds to UTC; preserve the time-scale and uncertainty of future UT values when leap seconds are unknown.
-- [ ] Represent Sun-relative distance and speed with explicit names and units.
-- [ ] Choose a current-time query strategy (e.g. round to the hour for cacheability; stay within supported ephemeris dates) while preserving the fixed sample for tests.
+- [x] Define the public response contract; use a separate model when it needs to differ from the internal model.
+- [x] Include spacecraft identity, epoch, origin, frame, time scale, units, retrieval time, and source.
+- [x] Normalize the fixed sample's Horizons calendar epoch (`A.D. 2026-Oct-19 00:00:00.0000`) into a timezone-aware UTC `datetime`.
+- [x] Reject future UT epochs rather than treating uncertain values as definitive UTC.
+- [x] Represent Sun-relative distance and speed with explicit names and units.
+- [x] Choose a current-time query strategy (e.g. round to the hour for cacheability; stay within supported ephemeris dates) while preserving the fixed sample for tests.
 - [x] Reject rows with an unexpected field count or unconvertible numeric values.
-- [ ] Reject other invalid data, including non-finite numeric values, and test malformed rows and API-error responses.
-- [ ] Handle upstream and parsing failures explicitly; introduce project exception types if needed to distinguish response behavior.
-- [ ] Compare parsed results with the same query in the Horizons interface or official output.
+- [x] Reject non-finite numeric values and test malformed rows, invalid tables, and API-error responses.
+- [x] Handle upstream and parsing failures explicitly; introduce project exception types if needed to distinguish response behavior.
+- [x] Compare parsed results with the same query in the Horizons interface or official output.
+- [x] Reject incompatible query conventions and validate returned report conventions before fixed scientific metadata.
+- [x] Reject derived non-finite magnitudes when finite upstream components overflow.
 
 **Completion:** The service returns a validated application model rather than an unprocessed upstream response.
+
+Future epochs are not supported. Before adding them, preserve the source time scale and uncertainty when future leap seconds are unknown.
 
 ## 5. Expose the First Spacecraft Route
 
@@ -182,6 +187,7 @@ Do these checks alongside the relevant phases; do not defer all validation until
 - [ ] Test gallery normalization and timeline validation.
 - [ ] Keep routine tests independent of live NASA/JPL availability.
 - [ ] Document a separate manual live-data verification procedure.
+- [ ] **[BE-AUD-006]** Before refreshing a fixture, validate the captured ephemeris table and expected sample rows and preserve the existing fixture on failure.
 - [ ] Run the relevant checks before each completed feature is committed.
 
 **Completion:** Core calculations, parsing, and failure behavior have repeatable checks.
@@ -200,6 +206,7 @@ Do these checks alongside the relevant phases; do not defer all validation until
 - [ ] Understand that an in-memory cache is separate for each worker and resets on restart.
 - [ ] Verify public health, spacecraft, image, and timeline routes.
 - [ ] Confirm logs and error responses are useful without exposing internals.
+- [ ] **[BE-AUD-005]** Update README backend status, dependency names, and startup command to match the implemented package.
 - [ ] Update the project documentation with actual setup and deployment commands.
 
 **Completion:** The deployed backend supports the frontend and handles unavailable upstream services predictably.
@@ -213,4 +220,4 @@ Do these checks alongside the relevant phases; do not defer all validation until
 
 ## Immediate Next Action
 
-Continue **Phase 4** with parsing and API-error tests, including non-finite values, and normalize the sample epoch with its time-scale caveats. Then choose a current-time query and expose a minimal, tested Voyager 1 route with controlled errors before expanding the backend.
+Begin **Phase 5** by exposing a minimal, tested Voyager 1 route with controlled errors. Future UT epochs remain unsupported until their time-scale uncertainty can be represented.
