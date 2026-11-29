@@ -25,6 +25,23 @@ def horizons_fixture():
     return json.loads(path.read_text(encoding="utf-8"))
 
 
+def earth_test_report(fixture):
+    report = fixture["response"]["result"]
+    report = report.replace(
+        "Center body name: Sun (10)",
+        "Center body name: Earth (399)",
+    )
+    before, _, after = report.partition("$$SOE")
+    _, _, after = after.partition("$$EOE")
+    rows = (
+        "2461332.500000000, A.D. 2026-Oct-19 00:00:00.0000, "
+        "3, 4, 0, 0, 0, 0,\n"
+        "2461332.541666667, A.D. 2026-Oct-19 01:00:00.0000, "
+        "3, 4, 0, 0, 0, 0,\n"
+    )
+    return f"{before}$$SOE\n{rows}$$EOE{after}"
+
+
 def test_recorded_voyager_1_response(horizons_fixture):
     fixture = horizons_fixture
     assert fixture["metadata"]["url"] == HORIZONS_URL
@@ -70,7 +87,12 @@ def test_voyager_1_workflow_with_recorded_response(monkeypatch, horizons_fixture
     def respond(request):
         assert str(request.url.copy_with(query=None)) == fixture["metadata"]["url"]
         assert request.method == fixture["metadata"]["method"]
-        assert dict(request.url.params) == fixture["metadata"]["params"]
+        params = dict(request.url.params)
+        if params["CENTER"] == "'500@399'":
+            earth = dict(fixture["response"])
+            earth["result"] = earth_test_report(fixture)
+            return httpx2.Response(200, json=earth)
+        assert params == fixture["metadata"]["params"]
         return httpx2.Response(200, json=fixture["response"])
 
     client = httpx2.Client
@@ -102,6 +124,11 @@ def test_voyager_1_workflow_with_recorded_response(monkeypatch, horizons_fixture
     assert result.position_unit == "km"
     assert result.velocity_unit == "km/s"
     assert result.correction == "geometric"
+    assert result.earth_origin == "Earth center"
+    assert result.earth_distance_km == 5.0
+    assert result.one_way_light_time_seconds == 5.0 / 299792.458
+    assert result.round_trip_light_time_seconds == 10.0 / 299792.458
+    assert result.light_time_method == "geometric approximation"
 
 
 def test_retrieval_time_is_captured_before_parsing(monkeypatch, horizons_fixture):
@@ -115,6 +142,10 @@ def test_retrieval_time_is_captured_before_parsing(monkeypatch, horizons_fixture
 
     def respond(request):
         clock[0] = received_at
+        if dict(request.url.params)["CENTER"] == "'500@399'":
+            earth = dict(horizons_fixture["response"])
+            earth["result"] = earth_test_report(horizons_fixture)
+            return httpx2.Response(200, json=earth)
         return httpx2.Response(200, json=horizons_fixture["response"])
 
     parse = horizons.parse_voyager_1_report
@@ -151,6 +182,11 @@ def test_current_query_rounds_down_and_respects_supported_interval():
     assert VOYAGER_1_SAMPLE_PARAMS["START_TIME"] == "'2026-10-19 00:00'"
     offset_now = datetime(2026, 11, 25, 19, 24, tzinfo=timezone(-timedelta(hours=5)))
     assert horizons.current_voyager_1_params(offset_now) == params
+    earth_params = {
+        **params,
+        "CENTER": horizons.VOYAGER_1_EARTH_PARAMS["CENTER"],
+    }
+    assert earth_params["CENTER"] == "'500@399'"
 
     for now in (
         datetime(1981, 1, 1, tzinfo=UTC),
@@ -209,6 +245,51 @@ def test_report_conventions_are_validated(horizons_fixture, old, new):
     report = horizons_fixture["response"]["result"].replace(old, new)
     with pytest.raises(horizons.HorizonsResponseError, match="unexpected"):
         horizons.validate_voyager_1_report(report)
+
+
+@pytest.mark.parametrize(
+    ("old", "new"),
+    [
+        ("Voyager 1 (spacecraft) (-31)", "Earth (399)"),
+        ("Earth (399)", "Sun (10)"),
+        ("Reference frame : ICRF", "Reference frame : J2000"),
+        ("Output units    : KM-S", "Output units    : AU-D"),
+        (
+            "Output type     : GEOMETRIC cartesian states",
+            "Output type     : ASTROMETRIC",
+        ),
+    ],
+)
+def test_earth_report_conventions_are_validated(horizons_fixture, old, new):
+    report = earth_test_report(horizons_fixture).replace(old, new)
+    with pytest.raises(horizons.HorizonsResponseError, match="unexpected Earth"):
+        horizons.validate_voyager_1_earth_report(report)
+
+
+def test_earth_and_sun_epochs_must_match(monkeypatch, horizons_fixture):
+    sun_report = horizons_fixture["response"]["result"]
+    earth_report = earth_test_report(horizons_fixture).replace(
+        "2026-Oct-19 01:00:00.0000",
+        "2026-Oct-19 02:00:00.0000",
+    )
+
+    def fetch(params):
+        if params["CENTER"] == "'500@399'":
+            return earth_report, datetime.now(UTC)
+        return sun_report, datetime.now(UTC)
+
+    monkeypatch.setattr(horizons, "fetch_voyager_1", fetch)
+    monkeypatch.setattr(
+        horizons,
+        "current_voyager_1_params",
+        lambda now: VOYAGER_1_SAMPLE_PARAMS,
+    )
+
+    with pytest.raises(
+        horizons.HorizonsResponseError,
+        match="unexpected Earth-relative epochs",
+    ):
+        horizons.get_current_voyager_1_state()
 
 
 def test_current_query_rejects_unexpected_epochs(monkeypatch):

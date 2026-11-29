@@ -100,13 +100,13 @@ Future epochs are not supported. Before adding them, preserve the source time sc
 
 ## 6. Add Earth Distance and Signal Travel Time
 
-- [ ] Obtain Earth-relative distance using a documented, consistent origin and epoch.
-- [ ] Keep Earth-relative and Sun-relative quantities clearly separated.
-- [ ] Calculate approximate one-way light time using distance divided by the speed of light.
-- [ ] Calculate the approximate round-trip delay as twice the one-way value.
-- [ ] Label these calculations as approximations, excluding spacecraft motion during transmission and processing delays.
-- [ ] If using Horizons light-time outputs, document their conventions and avoid double corrections.
-- [ ] Preserve numeric values for the frontend rather than returning only formatted strings.
+- [x] Obtain Earth-relative distance using a documented, consistent Earth-center origin and the same UTC epoch.
+- [x] Keep Earth-relative and Sun-relative quantities clearly separated.
+- [x] Calculate approximate one-way light time using Earth distance divided by 299792.458 km/s.
+- [x] Calculate the approximate round-trip delay as twice the one-way value.
+- [x] Label these calculations as geometric approximations that exclude motion during transmission and processing delays.
+- [x] No Horizons light-time output is used, so no light-time correction is applied twice.
+- [x] Preserve numeric values for the frontend rather than returning only formatted strings.
 
 **Completion:** The response distinguishes Earth and Sun distances and provides interpretable signal-delay values.
 

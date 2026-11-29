@@ -35,19 +35,29 @@ def response(state):
         position_unit="km",
         velocity_unit="km/s",
         correction="geometric",
+        earth_origin="Earth center",
+        earth_distance_km=299792458.0,
+        one_way_light_time_seconds=1000.0,
+        round_trip_light_time_seconds=2000.0,
+        light_time_method="geometric approximation",
         retrieved_at_utc=datetime(2026, 10, 19, 2, tzinfo=UTC),
         state=state,
     )
 
 
-def test_voyager_1_route(client, response):
-    app.dependency_overrides[get_voyager_1_state] = lambda: response
+@pytest.fixture
+def override_voyager_state(monkeypatch, response):
+    monkeypatch.setitem(app.dependency_overrides, get_voyager_1_state, lambda: response)
+
+
+def test_voyager_1_route(client, override_voyager_state):
     result = client.get("/api/spacecraft/voyager-1")
-    app.dependency_overrides.clear()
 
     assert result.status_code == 200
     assert result.json()["spacecraft"] == "Voyager 1"
     assert result.json()["state"]["distance_from_sun_km"] == 5.0
+    assert result.json()["earth_origin"] == "Earth center"
+    assert result.json()["earth_distance_km"] == 299792458.0
 
 
 def test_invalid_spacecraft_id(client):

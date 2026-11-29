@@ -1,6 +1,7 @@
 import csv
 from datetime import UTC, datetime, timedelta
 from json import JSONDecodeError
+from math import hypot
 from typing import Final, cast
 
 import httpx2
@@ -29,7 +30,13 @@ VOYAGER_1_SAMPLE_PARAMS: Final[dict[str, str]] = {
     "CSV_FORMAT": "'YES'",
 }
 
+VOYAGER_1_EARTH_PARAMS: Final[dict[str, str]] = {
+    **VOYAGER_1_SAMPLE_PARAMS,
+    "CENTER": "'500@399'",
+}
+
 _SUPPORTED_TIME_PARAMS: Final = {"START_TIME", "STOP_TIME", "STEP_SIZE", "TIME_TYPE"}
+SPEED_OF_LIGHT_KM_S: Final = 299_792.458
 
 
 class HorizonsResponseError(RuntimeError):
@@ -60,6 +67,22 @@ def validate_voyager_1_report(report: str) -> None:
         if marker not in report:
             raise HorizonsResponseError(
                 f"Horizons returned an unexpected {convention} convention."
+            )
+
+
+def validate_voyager_1_earth_report(report: str) -> None:
+    """Reject Earth reports missing the target, origin, frame, units or correction."""
+    conventions = (
+        ("Target body name: Voyager 1 (spacecraft) (-31)", "target"),
+        ("Center body name: Earth (399)", "origin"),
+        ("Reference frame : ICRF", "frame"),
+        ("Output units    : KM-S", "units"),
+        ("Output type     : GEOMETRIC cartesian states", "correction"),
+    )
+    for marker, convention in conventions:
+        if marker not in report:
+            raise HorizonsResponseError(
+                f"Horizons returned an unexpected Earth {convention} convention."
             )
 
 
@@ -201,6 +224,30 @@ def get_current_voyager_1_state() -> SpacecraftResponse:
     ):
         raise HorizonsResponseError("Horizons returned unexpected current-time epochs.")
     validate_voyager_1_report(report)
+
+    earth_params = {
+        **params,
+        "CENTER": VOYAGER_1_EARTH_PARAMS["CENTER"],
+    }
+    earth_report, earth_retrieved_at = fetch_voyager_1(earth_params)
+    earth_states = parse_voyager_1_report(earth_report)
+    if (
+        len(earth_states) != 2
+        or earth_states[0].epoch_utc != states[0].epoch_utc
+        or earth_states[1].epoch_utc != states[1].epoch_utc
+    ):
+        raise HorizonsResponseError(
+            "Horizons returned unexpected Earth-relative epochs."
+        )
+    validate_voyager_1_earth_report(earth_report)
+    earth_state = earth_states[-1]
+    earth_distance_km = hypot(
+        earth_state.x_km,
+        earth_state.y_km,
+        earth_state.z_km,
+    )
+    one_way_seconds = earth_distance_km / SPEED_OF_LIGHT_KM_S
+    retrieved_at = max(retrieved_at, earth_retrieved_at)
     return SpacecraftResponse(
         spacecraft="Voyager 1",
         source="NASA/JPL Horizons",
@@ -210,6 +257,11 @@ def get_current_voyager_1_state() -> SpacecraftResponse:
         position_unit="km",
         velocity_unit="km/s",
         correction="geometric",
+        earth_origin="Earth center",
+        earth_distance_km=earth_distance_km,
+        one_way_light_time_seconds=one_way_seconds,
+        round_trip_light_time_seconds=2 * one_way_seconds,
+        light_time_method="geometric approximation",
         retrieved_at_utc=retrieved_at,
         state=states[-1],
     )

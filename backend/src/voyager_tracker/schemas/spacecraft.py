@@ -48,6 +48,8 @@ class SpacecraftState(BaseModel):
 class SpacecraftResponse(BaseModel):
     """Public contract for a geometric Voyager 1 state from JPL Horizons."""
 
+    model_config = ConfigDict(allow_inf_nan=False)
+
     spacecraft: Literal["Voyager 1"]
     source: Literal["NASA/JPL Horizons"]
     origin: Literal["Sun"]
@@ -56,5 +58,10 @@ class SpacecraftResponse(BaseModel):
     position_unit: Literal["km"]
     velocity_unit: Literal["km/s"]
     correction: Literal["geometric"]
+    earth_origin: Literal["Earth center"]
+    earth_distance_km: float
+    one_way_light_time_seconds: float
+    round_trip_light_time_seconds: float
+    light_time_method: Literal["geometric approximation"]
     retrieved_at_utc: AwareDatetime
     state: SpacecraftState

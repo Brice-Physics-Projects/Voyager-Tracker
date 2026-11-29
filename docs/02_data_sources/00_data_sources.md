@@ -208,11 +208,11 @@ Before exposing the service publicly:
 - [ ] Define how empty results and partial failures are represented.
 - [x] Compare selected values with the same query parameters in official Horizons output.
 
-## 2. Planned Earth-Relative Distance and Signal Delay
+## 2. Earth-Relative Distance and Signal Delay
 
-This integration has not been implemented. Define the Earth-centered origin, reference frame, epoch, and correction convention before requesting or deriving the values.
+Earth-relative values use a separate Horizons vector request centered on `500@399` (Earth center), with the same UT epoch, ICRF frame, KM-S units, and geometric correction as the Sun-relative request.
 
-For an educational geometric approximation:
+For the educational geometric approximation:
 
 ```python
 one_way_seconds = earth_distance_km / 299_792.458

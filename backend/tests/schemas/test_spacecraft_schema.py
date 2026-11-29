@@ -62,6 +62,11 @@ def test_spacecraft_response_exposes_provenance_and_state():
         position_unit="km",
         velocity_unit="km/s",
         correction="geometric",
+        earth_origin="Earth center",
+        earth_distance_km=299792458.0,
+        one_way_light_time_seconds=1000.0,
+        round_trip_light_time_seconds=2000.0,
+        light_time_method="geometric approximation",
         retrieved_at_utc=datetime(2026, 10, 19, 2, tzinfo=UTC),
         state=make_state(),
     )
@@ -75,7 +80,44 @@ def test_spacecraft_response_exposes_provenance_and_state():
     assert serialized["position_unit"] == "km"
     assert serialized["velocity_unit"] == "km/s"
     assert serialized["correction"] == "geometric"
+    assert serialized["earth_origin"] == "Earth center"
+    assert serialized["earth_distance_km"] == 299792458.0
+    assert serialized["one_way_light_time_seconds"] == 1000.0
+    assert serialized["round_trip_light_time_seconds"] == 2000.0
+    assert serialized["light_time_method"] == "geometric approximation"
     assert serialized["retrieved_at_utc"] == "2026-10-19T02:00:00Z"
     assert serialized["state"]["epoch_utc"] == "2026-10-19T00:00:00Z"
     assert serialized["state"]["distance_from_sun_km"] == 5.0
     assert serialized["state"]["speed_relative_to_sun_km_s"] == 10.0
+
+
+@pytest.mark.parametrize(
+    ("field", "value"),
+    [
+        ("earth_distance_km", float("inf")),
+        ("one_way_light_time_seconds", float("nan")),
+        ("round_trip_light_time_seconds", float("inf")),
+    ],
+)
+def test_spacecraft_response_rejects_non_finite_earth_metrics(field, value):
+    values = {
+        "spacecraft": "Voyager 1",
+        "source": "NASA/JPL Horizons",
+        "origin": "Sun",
+        "frame": "ICRF",
+        "time_scale": "UTC",
+        "position_unit": "km",
+        "velocity_unit": "km/s",
+        "correction": "geometric",
+        "earth_origin": "Earth center",
+        "earth_distance_km": 299792458.0,
+        "one_way_light_time_seconds": 1000.0,
+        "round_trip_light_time_seconds": 2000.0,
+        "light_time_method": "geometric approximation",
+        "retrieved_at_utc": datetime(2026, 10, 19, 2, tzinfo=UTC),
+        "state": make_state(),
+    }
+    values[field] = value
+
+    with pytest.raises(ValidationError, match="finite number"):
+        SpacecraftResponse(**values)
