@@ -122,18 +122,18 @@ Future epochs are not supported. Before adding them, preserve the source time sc
 
 ## 8. Add Caching and Failure Handling
 
-- [ ] Add a configurable expiration time for the initial in-memory cache.
-- [ ] Include query-defining parameters in cache keys so different origins and epochs cannot collide.
-- [ ] Distinguish the position epoch, original retrieval time, and cache expiration.
-- [ ] Cache successful, validated results rather than error payloads.
-- [ ] Add single-flight locking if concurrent refreshes become a concern.
-- [ ] If stale-data fallback is needed, define a maximum acceptable age, preserve only eligible successful data, and label stale responses explicitly.
-- [ ] Return controlled errors when no usable cached data exists.
-- [ ] Handle upstream timeouts, HTTP errors, API-level errors, and parsing failures.
-- [ ] Add bounded retries for suitable transient failures only if needed.
-- [ ] Optionally set `Cache-Control` headers consistent with the server-side cache.
-- [ ] Keep `/health` independent of upstream services; add a separate readiness/upstream-status check only if needed.
-- [ ] Add useful logs without credentials or excessive response dumps.
+- [x] Add a configurable expiration time for the initial in-memory cache (`VOYAGER_CACHE_TTL_SECONDS`, 300 seconds).
+- [x] Include spacecraft ID and query epochs in cache keys so origins and epochs cannot collide.
+- [x] Distinguish the position epoch, original retrieval time, and cache expiration in the response.
+- [x] Cache successful, validated results rather than error payloads.
+- [x] Add a process-local lock to prevent concurrent cache refreshes.
+- [x] Add bounded stale fallback (`VOYAGER_CACHE_MAX_STALE_SECONDS`, 3600 seconds) and expose `cache_status`.
+- [x] Return controlled errors when no usable cached data exists.
+- [x] Handle upstream timeouts, HTTP errors, API-level errors, and parsing failures.
+- [x] Bounded retries are not added; two-request refreshes and existing transient error handling remain sufficient.
+- [x] `Cache-Control` is deferred as optional; the server-side TTL is explicit in cache fields.
+- [x] Keep `/health` independent of upstream services.
+- [x] Log failed refreshes without credentials or response payload dumps.
 
 **Completion:** Repeated requests use the cache, and upstream failures produce predictable results. Redis is optional and should wait until a shared cache is needed.
 

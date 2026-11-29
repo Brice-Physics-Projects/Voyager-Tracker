@@ -41,6 +41,8 @@ def response(state):
         round_trip_light_time_seconds=2000.0,
         light_time_method="geometric approximation",
         retrieved_at_utc=datetime(2026, 10, 19, 2, tzinfo=UTC),
+        cache_status="current",
+        cache_expires_at_utc=datetime(2026, 10, 19, 2, 5, tzinfo=UTC),
         state=state,
     )
 
@@ -62,6 +64,8 @@ def test_voyager_1_route(client, override_voyager_state):
     assert result.json()["state"]["distance_from_sun_km"] == 5.0
     assert result.json()["earth_origin"] == "Earth center"
     assert result.json()["earth_distance_km"] == 299792458.0
+    assert result.json()["cache_status"] == "current"
+    assert result.json()["cache_expires_at_utc"] is not None
 
 
 def test_invalid_spacecraft_id(client):

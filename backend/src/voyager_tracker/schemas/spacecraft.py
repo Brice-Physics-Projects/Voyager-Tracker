@@ -64,6 +64,8 @@ class SpacecraftResponse(BaseModel):
     round_trip_light_time_seconds: float
     light_time_method: Literal["geometric approximation"]
     retrieved_at_utc: AwareDatetime
+    cache_status: Literal["current", "stale"] = "current"
+    cache_expires_at_utc: AwareDatetime | None = None
     state: SpacecraftState
 
 

@@ -1,7 +1,11 @@
 import csv
+import logging
+import os
+from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
 from json import JSONDecodeError
-from math import hypot
+from math import hypot, isfinite
+from threading import Lock
 from typing import Final, Literal, cast
 
 import httpx2
@@ -47,6 +51,21 @@ VOYAGER_2_EARTH_PARAMS: Final[dict[str, str]] = {
 
 _SUPPORTED_TIME_PARAMS: Final = {"START_TIME", "STOP_TIME", "STEP_SIZE", "TIME_TYPE"}
 SPEED_OF_LIGHT_KM_S: Final = 299_792.458
+LOGGER = logging.getLogger(__name__)
+
+
+@dataclass(frozen=True)
+class _CacheEntry:
+    response: SpacecraftResponse
+    expires_at_utc: datetime
+
+
+_STATE_CACHE: dict[tuple[str, str, str], _CacheEntry] = {}
+_STATE_CACHE_LOCK = Lock()
+_STATE_REFRESH_LOCKS: dict[
+    tuple[str, str, str],
+    Lock,
+] = {}
 
 
 class HorizonsResponseError(RuntimeError):
@@ -256,7 +275,7 @@ def current_voyager_1_params(now: datetime) -> dict[str, str]:
     }
 
 
-def get_current_spacecraft_state(
+def _fetch_current_spacecraft_state(
     spacecraft_id: Literal["voyager-1", "voyager-2"],
 ) -> SpacecraftResponse:
     """Fetch Sun/Earth states and build one public spacecraft response."""
@@ -329,8 +348,100 @@ def get_current_spacecraft_state(
         round_trip_light_time_seconds=2 * one_way_seconds,
         light_time_method="geometric approximation",
         retrieved_at_utc=retrieved_at,
+        cache_status="current",
+        cache_expires_at_utc=retrieved_at,
         state=states[-1],
     )
+
+
+def _cache_setting(name: str, default: float) -> float:
+    raw = os.getenv(name)
+    if raw is None:
+        return default
+    try:
+        value = float(raw)
+    except ValueError:
+        return default
+    if not isfinite(value) or value < 0:
+        return default
+    try:
+        timedelta(seconds=value)
+    except (OverflowError, ValueError):
+        return default
+    return value
+
+
+def clear_current_state_cache() -> None:
+    with _STATE_CACHE_LOCK:
+        _STATE_CACHE.clear()
+        _STATE_REFRESH_LOCKS.clear()
+
+
+def get_current_spacecraft_state(
+    spacecraft_id: Literal["voyager-1", "voyager-2"],
+) -> SpacecraftResponse:
+    """Use a short-lived shared response cache and bounded stale fallback."""
+    if spacecraft_id not in ("voyager-1", "voyager-2"):
+        raise ValueError(f"Unsupported spacecraft ID: {spacecraft_id}")
+
+    time_params = current_voyager_1_params(datetime.now(UTC))
+    key = (spacecraft_id, time_params["START_TIME"], time_params["STOP_TIME"])
+    now = datetime.now(UTC)
+
+    with _STATE_CACHE_LOCK:
+        entry = _STATE_CACHE.get(key)
+        if entry and entry.expires_at_utc > now:
+            return entry.response.model_copy(deep=True)
+        refresh_lock = _STATE_REFRESH_LOCKS.setdefault(key, Lock())
+
+    with refresh_lock:
+        now = datetime.now(UTC)
+        with _STATE_CACHE_LOCK:
+            entry = _STATE_CACHE.get(key)
+            if entry and entry.expires_at_utc > now:
+                return entry.response.model_copy(deep=True)
+        try:
+            response = _fetch_current_spacecraft_state(spacecraft_id)
+        except Exception:
+            LOGGER.warning(
+                "Horizons refresh failed for %s; checking stale cache",
+                spacecraft_id,
+                exc_info=True,
+            )
+            with _STATE_CACHE_LOCK:
+                stale_entry = _STATE_CACHE.get(key)
+            if stale_entry:
+                stale_limit = timedelta(
+                    seconds=_cache_setting(
+                        "VOYAGER_CACHE_MAX_STALE_SECONDS",
+                        3600,
+                    )
+                )
+                if (
+                    datetime.now(UTC) - stale_entry.response.retrieved_at_utc
+                    <= stale_limit
+                ):
+                    return stale_entry.response.model_copy(
+                        deep=True,
+                        update={
+                            "cache_status": "stale",
+                            "cache_expires_at_utc": stale_entry.expires_at_utc,
+                        },
+                    )
+            raise
+
+        ttl = timedelta(seconds=_cache_setting("VOYAGER_CACHE_TTL_SECONDS", 300))
+        expires_at = datetime.now(UTC) + ttl
+        cached = response.model_copy(
+            update={
+                "cache_status": "current",
+                "cache_expires_at_utc": expires_at,
+            }
+        )
+        isolated = cached.model_copy(deep=True)
+        with _STATE_CACHE_LOCK:
+            _STATE_CACHE[key] = _CacheEntry(isolated, expires_at)
+        return isolated.model_copy(deep=True)
 
 
 def get_current_voyager_1_state() -> SpacecraftResponse:

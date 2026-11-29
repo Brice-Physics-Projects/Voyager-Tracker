@@ -1,4 +1,6 @@
 import json
+import time
+from concurrent.futures import ThreadPoolExecutor
 from datetime import UTC, datetime, timedelta, timezone
 from pathlib import Path
 from typing import Literal, cast
@@ -6,6 +8,7 @@ from typing import Literal, cast
 import httpx2
 import pytest
 
+from voyager_tracker.schemas.spacecraft import SpacecraftResponse, SpacecraftState
 from voyager_tracker.services import horizons
 from voyager_tracker.services.horizons import (
     HORIZONS_URL,
@@ -26,6 +29,13 @@ def horizons_fixture():
     return json.loads(path.read_text(encoding="utf-8"))
 
 
+@pytest.fixture(autouse=True)
+def clear_state_cache():
+    horizons.clear_current_state_cache()
+    yield
+    horizons.clear_current_state_cache()
+
+
 def earth_test_report(fixture):
     report = fixture["response"]["result"]
     report = report.replace(
@@ -41,6 +51,36 @@ def earth_test_report(fixture):
         "3, 4, 0, 0, 0, 0,\n"
     )
     return f"{before}$$SOE\n{rows}$$EOE{after}"
+
+
+def cache_test_response():
+    state = SpacecraftState(
+        epoch_utc=datetime(2026, 10, 19, tzinfo=UTC),
+        julian_date=2461332.5,
+        x_km=3,
+        y_km=4,
+        z_km=0,
+        vx_km_s=6,
+        vy_km_s=8,
+        vz_km_s=0,
+    )
+    return SpacecraftResponse(
+        spacecraft="Voyager 1",
+        source="NASA/JPL Horizons",
+        origin="Sun",
+        frame="ICRF",
+        time_scale="UTC",
+        position_unit="km",
+        velocity_unit="km/s",
+        correction="geometric",
+        earth_origin="Earth center",
+        earth_distance_km=5,
+        one_way_light_time_seconds=5 / 299792.458,
+        round_trip_light_time_seconds=10 / 299792.458,
+        light_time_method="geometric approximation",
+        retrieved_at_utc=datetime.now(UTC),
+        state=state,
+    )
 
 
 def test_recorded_voyager_1_response(horizons_fixture):
@@ -269,6 +309,139 @@ def test_invalid_current_spacecraft_id_makes_no_request(monkeypatch):
         horizons.get_current_spacecraft_state(
             cast("Literal['voyager-1', 'voyager-2']", "invalid")
         )
+
+
+def test_current_state_cache_hit(monkeypatch):
+    calls = 0
+
+    def fetch(spacecraft_id):
+        nonlocal calls
+        calls += 1
+        return cache_test_response()
+
+    monkeypatch.setattr(horizons, "_fetch_current_spacecraft_state", fetch)
+
+    first = horizons.get_current_spacecraft_state("voyager-1")
+    second = horizons.get_current_spacecraft_state("voyager-1")
+
+    assert calls == 1
+    assert first == second
+    assert first is not second
+    assert second.cache_status == "current"
+    assert second.cache_expires_at_utc is not None
+
+
+def test_expired_cache_uses_bounded_stale_fallback(monkeypatch):
+    monkeypatch.setenv("VOYAGER_CACHE_TTL_SECONDS", "0")
+    monkeypatch.setenv("VOYAGER_CACHE_MAX_STALE_SECONDS", "3600")
+    calls = 0
+
+    def fetch(spacecraft_id):
+        nonlocal calls
+        calls += 1
+        if calls == 1:
+            return cache_test_response()
+        raise horizons.HorizonsResponseError("refresh failed")
+
+    monkeypatch.setattr(horizons, "_fetch_current_spacecraft_state", fetch)
+
+    current = horizons.get_current_spacecraft_state("voyager-1")
+    stale = horizons.get_current_spacecraft_state("voyager-1")
+
+    assert stale.cache_status == "stale"
+    assert stale.state == current.state
+
+
+def test_expired_cache_without_stale_budget_returns_error(monkeypatch):
+    monkeypatch.setenv("VOYAGER_CACHE_TTL_SECONDS", "0")
+    monkeypatch.setenv("VOYAGER_CACHE_MAX_STALE_SECONDS", "0")
+    calls = 0
+
+    def fetch(spacecraft_id):
+        nonlocal calls
+        calls += 1
+        if calls == 1:
+            return cache_test_response()
+        raise horizons.HorizonsResponseError("refresh failed")
+
+    monkeypatch.setattr(horizons, "_fetch_current_spacecraft_state", fetch)
+
+    horizons.get_current_spacecraft_state("voyager-1")
+    with pytest.raises(horizons.HorizonsResponseError, match="refresh failed"):
+        horizons.get_current_spacecraft_state("voyager-1")
+
+
+@pytest.mark.parametrize("value", ["inf", "-inf", "nan", "-1", "1e100"])
+def test_cache_settings_reject_invalid_values(monkeypatch, value):
+    monkeypatch.setenv("VOYAGER_CACHE_TTL_SECONDS", value)
+
+    assert horizons._cache_setting("VOYAGER_CACHE_TTL_SECONDS", 300) == 300
+
+
+def test_cache_returns_isolated_responses(monkeypatch):
+    monkeypatch.setattr(
+        horizons,
+        "_fetch_current_spacecraft_state",
+        lambda spacecraft_id: cache_test_response(),
+    )
+
+    first = horizons.get_current_spacecraft_state("voyager-1")
+    first.state.x_km = 999
+    first.earth_distance_km = 999
+
+    second = horizons.get_current_spacecraft_state("voyager-1")
+
+    assert second.state.x_km == 3
+    assert second.earth_distance_km == 5
+
+
+def test_cache_keys_isolate_spacecraft(monkeypatch):
+    calls = []
+
+    def fetch(spacecraft_id):
+        calls.append(spacecraft_id)
+        response = cache_test_response()
+        return response.model_copy(
+            update={
+                "spacecraft": (
+                    "Voyager 1" if spacecraft_id == "voyager-1" else "Voyager 2"
+                )
+            }
+        )
+
+    monkeypatch.setattr(horizons, "_fetch_current_spacecraft_state", fetch)
+
+    voyager_1 = horizons.get_current_spacecraft_state("voyager-1")
+    voyager_2 = horizons.get_current_spacecraft_state("voyager-2")
+    horizons.get_current_spacecraft_state("voyager-1")
+    horizons.get_current_spacecraft_state("voyager-2")
+
+    assert calls == ["voyager-1", "voyager-2"]
+    assert voyager_1.spacecraft == "Voyager 1"
+    assert voyager_2.spacecraft == "Voyager 2"
+
+
+def test_concurrent_refresh_is_single_flight(monkeypatch):
+    calls = 0
+
+    def fetch(spacecraft_id):
+        nonlocal calls
+        calls += 1
+        time.sleep(0.05)
+        return cache_test_response()
+
+    monkeypatch.setattr(horizons, "_fetch_current_spacecraft_state", fetch)
+
+    with ThreadPoolExecutor(max_workers=4) as executor:
+        responses = list(
+            executor.map(
+                lambda _: horizons.get_current_spacecraft_state("voyager-1"),
+                range(4),
+            )
+        )
+
+    assert calls == 1
+    assert len({response.cache_expires_at_utc for response in responses}) == 1
 
 
 @pytest.mark.parametrize(
