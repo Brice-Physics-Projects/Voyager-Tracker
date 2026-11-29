@@ -3,9 +3,10 @@ from datetime import UTC, datetime
 import httpx2
 import pytest
 from fastapi import HTTPException
+from fastapi.testclient import TestClient
 
 from voyager_tracker.api.spacecraft import get_spacecraft_state, get_voyager_1_state
-from voyager_tracker.main import app
+from voyager_tracker.main import app, create_app
 from voyager_tracker.schemas.spacecraft import SpacecraftResponse, SpacecraftState
 from voyager_tracker.services import horizons
 
@@ -128,8 +129,10 @@ def test_spacecraft_route_is_in_docs(client):
     assert "/api/spacecraft/{spacecraft_id}" in openapi.json()["paths"]
 
 
-def test_cors_allows_configured_origin(client):
-    response = client.options(
+def test_cors_allows_configured_origin(monkeypatch):
+    monkeypatch.setenv("FRONTEND_ORIGIN", "http://localhost:3000")
+    test_client = TestClient(create_app())
+    response = test_client.options(
         "/api/spacecraft/voyager-1",
         headers={
             "Origin": "http://localhost:3000",
@@ -141,8 +144,10 @@ def test_cors_allows_configured_origin(client):
     assert response.headers["access-control-allow-origin"] == "http://localhost:3000"
 
 
-def test_cors_rejects_unconfigured_origin(client):
-    response = client.options(
+def test_cors_rejects_unconfigured_origin(monkeypatch):
+    monkeypatch.setenv("FRONTEND_ORIGIN", "http://localhost:3000")
+    test_client = TestClient(create_app())
+    response = test_client.options(
         "/api/spacecraft/voyager-1",
         headers={
             "Origin": "https://example.invalid",

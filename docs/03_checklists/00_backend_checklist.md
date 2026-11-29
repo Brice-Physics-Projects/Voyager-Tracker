@@ -134,6 +134,7 @@ Future epochs are not supported. Before adding them, preserve the source time sc
 - [x] `Cache-Control` is deferred as optional; the server-side TTL is explicit in cache fields.
 - [x] Keep `/health` independent of upstream services.
 - [x] Log failed refreshes without credentials or response payload dumps.
+- [ ] **[BE-AUD-009] [Medium]** Narrow stale fallback to recognized upstream/parsing failures; unexpected application exceptions must propagate.
 
 **Completion:** Repeated requests use the cache, and upstream failures produce predictable results. Redis is optional and should wait until a shared cache is needed.
 
@@ -178,16 +179,19 @@ Do these checks alongside the relevant phases; do not defer all validation until
 
 - [x] Test the health route (status, body, content type, method).
 - [x] Test derived distance and speed values and their serialization.
-- [ ] Test unit conversions and signal-delay calculations with known inputs.
-- [ ] Test Horizons parsing against representative fixtures, including malformed and API-error responses.
-- [ ] Test route validation and response schemas with upstream calls mocked (e.g. `app.dependency_overrides` or `httpx2.MockTransport`).
-- [ ] Test that upstream failures return the documented status codes and error schema.
-- [ ] Test cache hits, expiration, and upstream failure behavior; test stale limits if fallback is implemented.
-- [ ] Test partial failures for the combined spacecraft endpoint.
+- [x] Test unit conversions and signal-delay calculations with known inputs.
+- [x] Test Horizons parsing against representative fixtures, including malformed and API-error responses.
+- [x] Test route validation and response schemas with upstream calls mocked (e.g. `app.dependency_overrides` or `httpx2.MockTransport`).
+- [x] Test that upstream failures return the documented status codes and error schema.
+- [x] Test cache hits, expiration, and upstream failure behavior; test stale limits if fallback is implemented.
+- [x] Test partial failures for the combined spacecraft endpoint.
+- [x] Verify recorded Voyager 2 Sun/Earth numeric components against live official Horizons output.
+- [x] Verify CORS allowed/denied behavior with explicitly constructed app environments.
 - [ ] Test gallery normalization and timeline validation.
-- [ ] Keep routine tests independent of live NASA/JPL availability.
+- [x] Keep routine tests independent of live NASA/JPL availability.
 - [ ] Document a separate manual live-data verification procedure.
 - [ ] **[BE-AUD-006]** Before refreshing a fixture, validate the captured ephemeris table and expected sample rows and preserve the existing fixture on failure.
+- [ ] **[BE-AUD-013] [Low]** Validate captured ephemeris candidates before replacing fixtures and preserve the existing fixture on failure.
 - [ ] Run the relevant checks before each completed feature is committed.
 
 **Completion:** Core calculations, parsing, and failure behavior have repeatable checks.
@@ -220,4 +224,4 @@ Do these checks alongside the relevant phases; do not defer all validation until
 
 ## Immediate Next Action
 
-Begin **Phase 5** by exposing a minimal, tested Voyager 1 route with controlled errors. Future UT epochs remain unsupported until their time-scale uncertainty can be represented.
+Begin **Phase 10** by selecting the NASA Image and Video Library integration, or begin frontend planning only after the frontend request-path verification remains available for later browser testing.

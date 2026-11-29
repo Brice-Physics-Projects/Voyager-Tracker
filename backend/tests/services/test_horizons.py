@@ -285,6 +285,27 @@ def test_voyager_2_query_and_report_conventions(horizons_fixture):
     horizons.validate_spacecraft_report("voyager-2", report)
 
 
+def test_live_captured_voyager_2_numeric_values():
+    fixture_path = (
+        Path(__file__).parents[1]
+        / "fixtures"
+        / "horizons"
+        / "voyager_2_sun_earth_vectors_2026-11-29.json"
+    )
+    fixture = json.loads(fixture_path.read_text(encoding="utf-8"))
+    sun_rows = extract_ephemeris_rows(fixture["sun_result"])
+    earth_rows = extract_ephemeris_rows(fixture["earth_result"])
+    sun = parse_ephemeris_row(sun_rows[0])
+    earth = parse_ephemeris_row(earth_rows[0])
+
+    assert sun.x_km == pytest.approx(5.988927310035634e9)
+    assert sun.y_km == pytest.approx(-9.158133778498764e9)
+    assert sun.z_km == pytest.approx(-1.865977401138702e10)
+    assert earth.x_km == pytest.approx(5.929828400531108e9)
+    assert earth.y_km == pytest.approx(-9.282208220139919e9)
+    assert earth.z_km == pytest.approx(-1.871355718769775e10)
+
+
 def test_voyager_2_default_query(monkeypatch):
     seen = []
 

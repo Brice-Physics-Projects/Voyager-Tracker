@@ -30,9 +30,7 @@ def _normalize_origin(origin: str) -> str:
 def frontend_origins() -> tuple[str, ...]:
     raw = os.getenv("FRONTEND_ORIGIN", DEFAULT_FRONTEND_ORIGIN)
     origins = tuple(
-        _normalize_origin(origin)
-        for origin in raw.split(",")
-        if origin.strip()
+        _normalize_origin(origin) for origin in raw.split(",") if origin.strip()
     )
     origins = tuple(dict.fromkeys(origins))
     return origins or (DEFAULT_FRONTEND_ORIGIN,)

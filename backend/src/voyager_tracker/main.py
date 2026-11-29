@@ -8,7 +8,9 @@ from voyager_tracker.core.config import frontend_origins
 def create_app() -> FastAPI:
     application = FastAPI(
         title="Voyager Tracker API",
-        description="Explore Voyager spacecraft positions, imagery, and mission history.",
+        description=(
+            "Explore Voyager spacecraft positions, imagery, and mission history."
+        ),
         version="0.1.0",
     )
     application.add_middleware(

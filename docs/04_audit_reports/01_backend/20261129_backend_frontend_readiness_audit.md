@@ -231,11 +231,11 @@ No blocking findings were identified.
 
 ### 11.2 Recommended Before Proceeding
 
-- [ ] **[BE-AUD-007] [High]** Capture and independently verify Voyager 2 numeric fixture values.
-- [ ] **[BE-AUD-008] [Medium]** Make CORS tests independent of import-time/process environment state.
-- [ ] **[BE-AUD-010] [Medium]** Synchronize section 12 checklist status with implemented tests.
-- [ ] **[BE-AUD-011] [Low]** Restore Ruff lint and formatting checks.
-- [ ] **[BE-AUD-012] [Low]** Replace stale immediate-next-action and status documentation.
+- [x] **[BE-AUD-007] [High]** Capture and independently verify Voyager 2 numeric fixture values.
+- [x] **[BE-AUD-008] [Medium]** Make CORS tests independent of import-time/process environment state.
+- [x] **[BE-AUD-010] [Medium]** Synchronize section 12 checklist status with implemented tests.
+- [x] **[BE-AUD-011] [Low]** Restore Ruff lint and formatting checks.
+- [x] **[BE-AUD-012] [Low]** Replace stale immediate-next-action and status documentation.
 
 ### 11.3 Address During the Next Checklist Section
 
