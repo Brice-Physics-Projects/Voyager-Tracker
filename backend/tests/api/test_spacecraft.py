@@ -1,0 +1,123 @@
+from datetime import UTC, datetime
+
+import httpx2
+import pytest
+from fastapi import HTTPException
+
+from voyager_tracker.api.spacecraft import get_voyager_1_state
+from voyager_tracker.main import app
+from voyager_tracker.schemas.spacecraft import SpacecraftResponse, SpacecraftState
+from voyager_tracker.services import horizons
+
+
+@pytest.fixture
+def state():
+    return SpacecraftState(
+        epoch_utc=datetime(2026, 10, 19, tzinfo=UTC),
+        julian_date=2461332.5,
+        x_km=3.0,
+        y_km=4.0,
+        z_km=0.0,
+        vx_km_s=6.0,
+        vy_km_s=8.0,
+        vz_km_s=0.0,
+    )
+
+
+@pytest.fixture
+def response(state):
+    return SpacecraftResponse(
+        spacecraft="Voyager 1",
+        source="NASA/JPL Horizons",
+        origin="Sun",
+        frame="ICRF",
+        time_scale="UTC",
+        position_unit="km",
+        velocity_unit="km/s",
+        correction="geometric",
+        retrieved_at_utc=datetime(2026, 10, 19, 2, tzinfo=UTC),
+        state=state,
+    )
+
+
+def test_voyager_1_route(client, response):
+    app.dependency_overrides[get_voyager_1_state] = lambda: response
+    result = client.get("/api/spacecraft/voyager-1")
+    app.dependency_overrides.clear()
+
+    assert result.status_code == 200
+    assert result.json()["spacecraft"] == "Voyager 1"
+    assert result.json()["state"]["distance_from_sun_km"] == 5.0
+
+
+def test_invalid_spacecraft_id(client):
+    result = client.get("/api/spacecraft/voyager-2")
+
+    assert result.status_code == 422
+
+
+def test_spacecraft_route_is_in_docs(client):
+    docs = client.get("/docs")
+    openapi = client.get("/openapi.json")
+
+    assert docs.status_code == 200
+    assert openapi.status_code == 200
+    assert "/api/spacecraft/{spacecraft_id}" in openapi.json()["paths"]
+
+
+@pytest.mark.parametrize(
+    ("error", "status"),
+    [
+        (horizons.HorizonsResponseError("bad report"), 502),
+        (ValueError("bad state"), 502),
+    ],
+)
+def test_invalid_upstream_data_returns_controlled_error(monkeypatch, error, status):
+    def fail():
+        raise error
+
+    monkeypatch.setattr(horizons, "get_current_voyager_1_state", fail)
+
+    with pytest.raises(HTTPException) as exc:
+        get_voyager_1_state()
+
+    assert exc.value.status_code == status
+    assert isinstance(exc.value.detail, str)
+
+
+@pytest.mark.parametrize(
+    ("error", "status"),
+    [
+        (
+            httpx2.ReadTimeout(
+                "timeout", request=httpx2.Request("GET", "https://example.com")
+            ),
+            504,
+        ),
+        (
+            httpx2.ConnectError(
+                "unavailable", request=httpx2.Request("GET", "https://example.com")
+            ),
+            503,
+        ),
+        (
+            httpx2.HTTPStatusError(
+                "bad gateway",
+                request=httpx2.Request("GET", "https://example.com"),
+                response=httpx2.Response(503),
+            ),
+            502,
+        ),
+    ],
+)
+def test_transport_errors_return_controlled_responses(monkeypatch, error, status):
+    def fail():
+        raise error
+
+    monkeypatch.setattr(horizons, "get_current_voyager_1_state", fail)
+
+    with pytest.raises(HTTPException) as exc:
+        get_voyager_1_state()
+
+    assert exc.value.status_code == status
+    assert isinstance(exc.value.detail, str)

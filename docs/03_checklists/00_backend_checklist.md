@@ -83,18 +83,18 @@ Future epochs are not supported. Before adding them, preserve the source time sc
 
 ## 5. Expose the First Spacecraft Route
 
-- [ ] Create a spacecraft router in `api/`.
-- [ ] Register the router in `main.py`; decide on a versioned prefix (e.g. `/api/v1`) before the frontend depends on URLs.
-- [ ] Implement `GET /api/spacecraft/{spacecraft_id}` for Voyager 1.
-- [ ] Constrain `spacecraft_id` with an `Enum` or `Literal` so invalid IDs return 422 and valid options appear in `/docs`.
-- [ ] Keep request handling in the route and upstream logic in the service.
-- [ ] Choose sync or async deliberately: a sync client is fine in a `def` route (FastAPI uses a threadpool); use `httpx2.AsyncClient` only in `async def` routes, and never block inside them.
-- [ ] Consider a shared HTTP client in the app `lifespan` when connection reuse is useful, and close it on shutdown.
-- [ ] Make upstream calls substitutable in tests; use `Depends` and `app.dependency_overrides` if appropriate.
-- [ ] Map upstream and parsing failures to controlled responses (e.g. 502 upstream error, 503 unavailable, 504 timeout) with one consistent error schema; add exception handlers where useful.
-- [ ] Return the defined response model via `response_model=`.
-- [ ] Document the endpoint, its reference conventions, and its error responses in `/docs`.
-- [ ] Verify the endpoint through `/docs`.
+- [x] Create a spacecraft router in `api/`.
+- [x] Register the router in `main.py`; the unversioned `/api` prefix is selected so frontend URLs are established now.
+- [x] Implement `GET /api/spacecraft/{spacecraft_id}` for Voyager 1.
+- [x] Constrain `spacecraft_id` with an `Enum` or `Literal` so invalid IDs return 422 and valid options appear in `/docs`.
+- [x] Keep request handling in the route and upstream logic in the service.
+- [x] Choose sync or async deliberately: the route is synchronous and uses the existing sync service client.
+- [x] Consider a shared HTTP client in the app `lifespan`; deferred because current sync service calls create a short-lived client and reuse is not yet a measured need.
+- [x] Make upstream calls substitutable in tests; use `Depends` and `app.dependency_overrides` if appropriate.
+- [x] Map upstream and parsing failures to controlled responses (502 upstream data/HTTP error, 503 unavailable, 504 timeout) with a consistent `detail` error schema.
+- [x] Return the defined response model via `response_model=`.
+- [x] Document the endpoint, its reference conventions, and its error responses in `/docs`.
+- [x] Verify the endpoint through `/docs`.
 
 **Completion:** A browser request returns normalized Voyager 1 data with source and epoch information.
 
