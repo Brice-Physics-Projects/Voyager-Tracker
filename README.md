@@ -4,7 +4,11 @@ A public-facing web app for exploring Voyager 1 and Voyager 2 through calculated
 
 ## Project Status
 
-**Planning stage.** This README describes the intended implementation. Features, API routes, and directories below are proposed rather than existing functionality. External API behavior and deployment requirements must be verified during implementation.
+**Backend in development; frontend not yet implemented.** The FastAPI backend
+provides spacecraft, image search, and curated timeline routes. A browser
+interface, end-to-end integration, and deployment remain to be built and
+verified. See the [backend](docs/03_checklists/00_backend_checklist.md) and
+[frontend](docs/03_checklists/01_frontend_checklist.md) checklists.
 
 ## Purpose
 
@@ -21,23 +25,27 @@ The project also provides practical experience with Python backend development, 
 - [ ] Calculate approximate one-way and round-trip signal travel times.
 - [ ] Display the position epoch and the time data was last retrieved.
 - [ ] Provide a small historic image gallery using NASA image search results.
-- [ ] Add a curated timeline of major mission milestones with source links.
+- [x] Add a backend curated timeline of major mission milestones with source links.
 - [ ] Cache upstream responses and handle temporary service failures.
 - [ ] Support desktop and mobile layouts.
 - [ ] Include source attribution and image-specific credits.
 
 ## Data Sources
 
-| Source | Planned use | Starting point |
+| Source | Use | Starting point |
 | --- | --- | --- |
 | JPL Horizons | Calculated positions, distances, and velocities | <https://ssd.jpl.nasa.gov/horizons/> |
 | NASA Image and Video Library | Historic images and descriptive metadata | <https://images.nasa.gov/> |
 | NASA/JPL mission publications | Manually curated mission milestones and updates | <https://science.nasa.gov/mission/voyager/> |
 | Planetary Data System | Optional archival science and image exploration | <https://pds.nasa.gov/> |
 
-NASA image search endpoint to investigate: `https://images-api.nasa.gov/search?q=voyager&media_type=image`.
+NASA image search uses `https://images-api.nasa.gov/search` with a
+spacecraft-specific query and bounded pagination.
 
-Planned Horizons target identifiers are `-31` for Voyager 1 and `-32` for Voyager 2. Confirm target selection, supported time ranges, reference frames, units, and response formats against the current Horizons documentation before integration.
+Horizons target identifiers are `-31` for Voyager 1 and `-32` for Voyager 2.
+Independent verification of the recorded Voyager 2 numerical values remains
+open. See the [data source notes](docs/02_data_sources/00_data_sources.md) for
+query conventions and limitations.
 
 Mission webpages are reference material, not an assumed machine-readable status feed. The MVP will use manually curated updates with citations rather than scraping.
 
@@ -68,13 +76,13 @@ This simple calculation ignores motion during transmission and processing or sch
 
 Power, signal strength, and subsystem status are outside the MVP unless an appropriate public data source is verified. Curated health updates must include a publication date and source. Do not present estimated or historic values as current measurements.
 
-## Proposed Technology Stack
+## Technology Stack
 
 | Layer | Initial choice | Purpose |
 | --- | --- | --- |
-| Frontend | Next.js, React, TypeScript | Responsive interface and interactive displays |
+| Frontend | Next.js, React, TypeScript (planned) | Responsive interface and interactive displays |
 | Backend | Python and FastAPI | Upstream requests, normalization, validation, and caching |
-| HTTP client | httpx | Requests with explicit timeouts and error handling |
+| HTTP client | httpx2 | Requests with explicit timeouts and error handling |
 | Python tooling | uv | Dependency management and reproducible environments |
 | Initial cache | In-memory cache with expiration | Simple development and single-process deployment |
 | Optional shared cache | Redis | Consistent caching across multiple backend workers |
@@ -83,18 +91,21 @@ Power, signal strength, and subsystem status are outside the MVP unless an appro
 
 An in-memory cache is process-local and resets on restart. Introduce a shared cache only when deployment or usage requires it. Separate image storage is not required initially; use source-provided image URLs where permitted.
 
-## Proposed Architecture
+## Architecture
 
-The browser requests normalized data from FastAPI. The backend queries official services, validates responses, caches results, and returns a stable application schema. The frontend displays values together with timestamps, units, and source information.
+The planned browser interface will request normalized data from FastAPI. The
+backend queries official services, validates responses, caches results, and
+returns application schemas. The frontend should display values together with
+timestamps, units, and source information.
 
 - Keep any required credentials on the server.
 - Restrict upstream requests to known services and validated parameters.
 - Configure CORS for the deployed frontend origin.
-- Use bounded retries and explicit request timeouts.
+- Use explicit request timeouts; automatic retries have not been added.
 - Retain the last successful response when appropriate and clearly label stale data.
 - Treat gallery descriptions as untrusted text; do not render raw upstream HTML.
 
-### Proposed Backend Routes
+### Backend Routes
 
 | Route | Purpose |
 | --- | --- |
@@ -104,15 +115,18 @@ The browser requests normalized data from FastAPI. The backend queries official 
 | `GET /api/images` | Filtered Voyager image results with credits |
 | `GET /api/timeline` | Curated mission milestones and source links |
 
-These routes are design targets and are not implemented yet. Position responses should include spacecraft ID, epoch, reference origin, frame, units, retrieval timestamp, source, and stale-data status.
+The individual spacecraft route accepts `voyager-1` or `voyager-2`; the
+combined route can return both successful entries and unavailable entries.
+Position responses include epoch, origin, frame, units, retrieval time, source,
+and cache status. `/docs` provides the API schemas.
 
-## Proposed Repository Structure
+## Repository Structure
 
-For the proposed repository structure, refer to the `docs/01_architecture/00_structure.md` file, which outlines the organization of the frontend, backend, data, and documentation directories.
+See [architecture and structure](docs/01_architecture/00_structure.md).
 
-## Development Setup Plan
+## Development Setup
 
-The application has not been scaffolded. The commands below describe the intended workflow **after** the corresponding projects and dependency files exist.
+The backend is scaffolded; the frontend commands are a plan pending its creation.
 
 ### Backend
 
@@ -120,7 +134,7 @@ From `backend/`:
 
 ```bash
 uv sync
-uv run uvicorn app.main:app --reload
+uv run uvicorn voyager_tracker.main:app --reload
 ```
 
 Use `uv add` when introducing backend dependencies and commit both `pyproject.toml` and `uv.lock`. An activated virtual environment is not required when using `uv run`.
@@ -134,17 +148,25 @@ npm install
 npm run dev
 ```
 
-### Planned Configuration
+### Backend Configuration
 
 | Variable | Example | Purpose |
 | --- | --- | --- |
-| `NEXT_PUBLIC_API_BASE_URL` | `http://localhost:8000` | Backend URL visible to the browser |
 | `FRONTEND_ORIGIN` | `http://localhost:3000` | Allowed browser origin for backend CORS |
-| `CACHE_TTL_SECONDS` | `3600` | Initial position-cache lifetime |
+| `VOYAGER_CACHE_TTL_SECONDS` | `300` | Position-cache lifetime in seconds |
+| `VOYAGER_CACHE_MAX_STALE_SECONDS` | `3600` | Maximum age of stale cached positions |
+| `NASA_IMAGE_CACHE_TTL_SECONDS` | `900` | Image-search cache lifetime in seconds |
 
-These variable names are proposed application settings. Implement configuration parsing before relying on them. Commit an `.env.example` with placeholders and exclude local secret files from Git. Never place secrets in variables prefixed with `NEXT_PUBLIC_`.
+Copy the root `.env.example` to `backend/.env`; existing process environment
+variables take precedence. `FRONTEND_ORIGIN` supports comma-separated origins.
+Invalid cache values fall back to their defaults. Caches are process-local;
+position stale fallback only considers the same spacecraft and epoch key.
+Local secret files are excluded from Git.
 
 ## Build Phases
+
+These are project-wide goals, including the unimplemented frontend and deployment;
+the more detailed checklists track backend and frontend progress separately.
 
 ### Phase 1 — Verify the Data
 

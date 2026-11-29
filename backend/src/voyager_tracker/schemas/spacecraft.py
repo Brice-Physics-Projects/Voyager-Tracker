@@ -48,7 +48,9 @@ class SpacecraftState(BaseModel):
 class SpacecraftResponse(BaseModel):
     """Public contract for a geometric Voyager 1 state from JPL Horizons."""
 
-    spacecraft: Literal["Voyager 1"]
+    model_config = ConfigDict(allow_inf_nan=False)
+
+    spacecraft: Literal["Voyager 1", "Voyager 2"]
     source: Literal["NASA/JPL Horizons"]
     origin: Literal["Sun"]
     frame: Literal["ICRF"]
@@ -56,5 +58,22 @@ class SpacecraftResponse(BaseModel):
     position_unit: Literal["km"]
     velocity_unit: Literal["km/s"]
     correction: Literal["geometric"]
+    earth_origin: Literal["Earth center"]
+    earth_distance_km: float
+    one_way_light_time_seconds: float
+    round_trip_light_time_seconds: float
+    light_time_method: Literal["geometric approximation"]
     retrieved_at_utc: AwareDatetime
+    cache_status: Literal["current", "stale"] = "current"
+    cache_expires_at_utc: AwareDatetime | None = None
     state: SpacecraftState
+
+
+class UnavailableSpacecraft(BaseModel):
+    spacecraft: Literal["Voyager 1", "Voyager 2"]
+    detail: str
+
+
+class SpacecraftSummary(BaseModel):
+    spacecraft: list[SpacecraftResponse]
+    unavailable: list[UnavailableSpacecraft]

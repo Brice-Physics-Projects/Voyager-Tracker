@@ -1,10 +1,19 @@
 import csv
+import logging
+from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
 from json import JSONDecodeError
-from typing import Final, cast
+from math import hypot
+from threading import Lock
+from typing import Final, Literal, cast
 
 import httpx2
 
+from voyager_tracker.core.config import (
+    DEFAULT_CACHE_MAX_STALE_SECONDS,
+    DEFAULT_CACHE_TTL_SECONDS,
+    cache_setting,
+)
 from voyager_tracker.schemas.spacecraft import SpacecraftResponse, SpacecraftState
 
 HORIZONS_URL: Final = "https://ssd.jpl.nasa.gov/api/horizons.api"
@@ -29,28 +38,74 @@ VOYAGER_1_SAMPLE_PARAMS: Final[dict[str, str]] = {
     "CSV_FORMAT": "'YES'",
 }
 
+VOYAGER_1_EARTH_PARAMS: Final[dict[str, str]] = {
+    **VOYAGER_1_SAMPLE_PARAMS,
+    "CENTER": "'500@399'",
+}
+
+VOYAGER_2_SAMPLE_PARAMS: Final[dict[str, str]] = {
+    **VOYAGER_1_SAMPLE_PARAMS,
+    "COMMAND": "'-32'",
+}
+
+VOYAGER_2_EARTH_PARAMS: Final[dict[str, str]] = {
+    **VOYAGER_2_SAMPLE_PARAMS,
+    "CENTER": "'500@399'",
+}
+
 _SUPPORTED_TIME_PARAMS: Final = {"START_TIME", "STOP_TIME", "STEP_SIZE", "TIME_TYPE"}
+SPEED_OF_LIGHT_KM_S: Final = 299_792.458
+LOGGER = logging.getLogger(__name__)
+
+
+@dataclass(frozen=True)
+class _CacheEntry:
+    response: SpacecraftResponse
+    expires_at_utc: datetime
+
+
+_STATE_CACHE: dict[tuple[str, str, str], _CacheEntry] = {}
+_STATE_CACHE_LOCK = Lock()
+_STATE_REFRESH_LOCKS: dict[
+    tuple[str, str, str],
+    Lock,
+] = {}
 
 
 class HorizonsResponseError(RuntimeError):
     """Horizons returned an error or an invalid response."""
 
 
-def validate_voyager_1_params(params: dict[str, str]) -> None:
+def validate_spacecraft_params(
+    spacecraft_id: str,
+    params: dict[str, str],
+) -> None:
     """Reject params that would invalidate the fixed scientific conventions."""
+    sample_params = (
+        VOYAGER_1_SAMPLE_PARAMS
+        if spacecraft_id == "voyager-1"
+        else VOYAGER_2_SAMPLE_PARAMS
+    )
+    name = "Voyager 1" if spacecraft_id == "voyager-1" else "Voyager 2"
     for key, value in params.items():
-        if key not in VOYAGER_1_SAMPLE_PARAMS:
-            raise ValueError(f"Unsupported Voyager 1 query parameter: {key}")
-        if key not in _SUPPORTED_TIME_PARAMS and value != VOYAGER_1_SAMPLE_PARAMS[key]:
-            raise ValueError(f"Voyager 1 query parameter {key} is not supported.")
-    if params.get("TIME_TYPE", VOYAGER_1_SAMPLE_PARAMS["TIME_TYPE"]) != "'UT'":
-        raise ValueError("Voyager 1 state parsing requires UT epochs.")
+        if key not in sample_params:
+            raise ValueError(f"Unsupported {name} query parameter: {key}")
+        if key not in _SUPPORTED_TIME_PARAMS and value != sample_params[key]:
+            raise ValueError(f"{name} query parameter {key} is not supported.")
+    if params.get("TIME_TYPE", sample_params["TIME_TYPE"]) != "'UT'":
+        raise ValueError(f"{name} state parsing requires UT epochs.")
 
 
-def validate_voyager_1_report(report: str) -> None:
+def validate_voyager_1_params(params: dict[str, str]) -> None:
+    validate_spacecraft_params("voyager-1", params)
+
+
+def validate_spacecraft_report(spacecraft_id: str, report: str) -> None:
     """Reject reports whose conventions do not match public response metadata."""
+    name = "Voyager 1" if spacecraft_id == "voyager-1" else "Voyager 2"
+    command = "-31" if spacecraft_id == "voyager-1" else "-32"
     conventions = (
-        ("Target body name: Voyager 1 (spacecraft) (-31)", "target"),
+        (f"Target body name: {name} (spacecraft) ({command})", "target"),
         ("Center body name: Sun (10)", "origin"),
         ("Reference frame : ICRF", "frame"),
         ("Output units    : KM-S", "units"),
@@ -61,6 +116,32 @@ def validate_voyager_1_report(report: str) -> None:
             raise HorizonsResponseError(
                 f"Horizons returned an unexpected {convention} convention."
             )
+
+
+def validate_voyager_1_report(report: str) -> None:
+    validate_spacecraft_report("voyager-1", report)
+
+
+def validate_spacecraft_earth_report(spacecraft_id: str, report: str) -> None:
+    """Reject Earth reports missing the target, origin, frame, units or correction."""
+    name = "Voyager 1" if spacecraft_id == "voyager-1" else "Voyager 2"
+    command = "-31" if spacecraft_id == "voyager-1" else "-32"
+    conventions = (
+        (f"Target body name: {name} (spacecraft) ({command})", "target"),
+        ("Center body name: Earth (399)", "origin"),
+        ("Reference frame : ICRF", "frame"),
+        ("Output units    : KM-S", "units"),
+        ("Output type     : GEOMETRIC cartesian states", "correction"),
+    )
+    for marker, convention in conventions:
+        if marker not in report:
+            raise HorizonsResponseError(
+                f"Horizons returned an unexpected Earth {convention} convention."
+            )
+
+
+def validate_voyager_1_earth_report(report: str) -> None:
+    validate_spacecraft_earth_report("voyager-1", report)
 
 
 def fetch_voyager_1(params: dict[str, str] | None = None) -> tuple[str, datetime]:
@@ -169,6 +250,18 @@ def get_voyager_1_states(
     return states
 
 
+def get_voyager_2_states(
+    params: dict[str, str] | None = None,
+) -> list[SpacecraftState]:
+    """Fetch and parse Voyager 2 states using the shared conventions."""
+    if params is not None:
+        validate_spacecraft_params("voyager-2", params)
+    report, _ = fetch_voyager_1(VOYAGER_2_SAMPLE_PARAMS if params is None else params)
+    states = parse_voyager_1_report(report)
+    validate_spacecraft_report("voyager-2", report)
+    return states
+
+
 def current_voyager_1_params(now: datetime) -> dict[str, str]:
     """Request two hourly epochs ending at the most recent UTC hour."""
     if now.tzinfo is None or now.utcoffset() is None:
@@ -186,9 +279,24 @@ def current_voyager_1_params(now: datetime) -> dict[str, str]:
     }
 
 
-def get_current_voyager_1_state() -> SpacecraftResponse:
-    """Fetch the most recent whole-hour Voyager 1 state and its provenance."""
-    params = current_voyager_1_params(datetime.now(UTC))
+def _fetch_current_spacecraft_state(
+    spacecraft_id: Literal["voyager-1", "voyager-2"],
+) -> SpacecraftResponse:
+    """Fetch Sun/Earth states and build one public spacecraft response."""
+    if spacecraft_id not in ("voyager-1", "voyager-2"):
+        raise ValueError(f"Unsupported spacecraft ID: {spacecraft_id}")
+    sample_params = (
+        VOYAGER_1_SAMPLE_PARAMS
+        if spacecraft_id == "voyager-1"
+        else VOYAGER_2_SAMPLE_PARAMS
+    )
+    name = "Voyager 1" if spacecraft_id == "voyager-1" else "Voyager 2"
+    time_params = current_voyager_1_params(datetime.now(UTC))
+    params = {
+        **sample_params,
+        "START_TIME": time_params["START_TIME"],
+        "STOP_TIME": time_params["STOP_TIME"],
+    }
     report, retrieved_at = fetch_voyager_1(params)
     states = parse_voyager_1_report(report)
     expected = datetime.strptime(params["STOP_TIME"], "'%Y-%m-%d %H:%M'").replace(
@@ -200,9 +308,37 @@ def get_current_voyager_1_state() -> SpacecraftResponse:
         or states[1].epoch_utc != expected
     ):
         raise HorizonsResponseError("Horizons returned unexpected current-time epochs.")
-    validate_voyager_1_report(report)
+    validate_spacecraft_report(spacecraft_id, report)
+
+    earth_params = {
+        **params,
+        "CENTER": (
+            VOYAGER_1_EARTH_PARAMS["CENTER"]
+            if spacecraft_id == "voyager-1"
+            else VOYAGER_2_EARTH_PARAMS["CENTER"]
+        ),
+    }
+    earth_report, earth_retrieved_at = fetch_voyager_1(earth_params)
+    earth_states = parse_voyager_1_report(earth_report)
+    if (
+        len(earth_states) != 2
+        or earth_states[0].epoch_utc != states[0].epoch_utc
+        or earth_states[1].epoch_utc != states[1].epoch_utc
+    ):
+        raise HorizonsResponseError(
+            "Horizons returned unexpected Earth-relative epochs."
+        )
+    validate_spacecraft_earth_report(spacecraft_id, earth_report)
+    earth_state = earth_states[-1]
+    earth_distance_km = hypot(
+        earth_state.x_km,
+        earth_state.y_km,
+        earth_state.z_km,
+    )
+    one_way_seconds = earth_distance_km / SPEED_OF_LIGHT_KM_S
+    retrieved_at = max(retrieved_at, earth_retrieved_at)
     return SpacecraftResponse(
-        spacecraft="Voyager 1",
+        spacecraft=name,
         source="NASA/JPL Horizons",
         origin="Sun",
         frame="ICRF",
@@ -210,9 +346,104 @@ def get_current_voyager_1_state() -> SpacecraftResponse:
         position_unit="km",
         velocity_unit="km/s",
         correction="geometric",
+        earth_origin="Earth center",
+        earth_distance_km=earth_distance_km,
+        one_way_light_time_seconds=one_way_seconds,
+        round_trip_light_time_seconds=2 * one_way_seconds,
+        light_time_method="geometric approximation",
         retrieved_at_utc=retrieved_at,
+        cache_status="current",
+        cache_expires_at_utc=retrieved_at,
         state=states[-1],
     )
+
+
+def clear_current_state_cache() -> None:
+    with _STATE_CACHE_LOCK:
+        _STATE_CACHE.clear()
+        _STATE_REFRESH_LOCKS.clear()
+
+
+def get_current_spacecraft_state(
+    spacecraft_id: Literal["voyager-1", "voyager-2"],
+) -> SpacecraftResponse:
+    """Use a short-lived shared response cache and bounded stale fallback."""
+    if spacecraft_id not in ("voyager-1", "voyager-2"):
+        raise ValueError(f"Unsupported spacecraft ID: {spacecraft_id}")
+
+    time_params = current_voyager_1_params(datetime.now(UTC))
+    key = (spacecraft_id, time_params["START_TIME"], time_params["STOP_TIME"])
+    now = datetime.now(UTC)
+
+    with _STATE_CACHE_LOCK:
+        entry = _STATE_CACHE.get(key)
+        if entry and entry.expires_at_utc > now:
+            return entry.response.model_copy(deep=True)
+        refresh_lock = _STATE_REFRESH_LOCKS.setdefault(key, Lock())
+
+    with refresh_lock:
+        now = datetime.now(UTC)
+        with _STATE_CACHE_LOCK:
+            entry = _STATE_CACHE.get(key)
+            if entry and entry.expires_at_utc > now:
+                return entry.response.model_copy(deep=True)
+        try:
+            response = _fetch_current_spacecraft_state(spacecraft_id)
+        except Exception:
+            LOGGER.warning(
+                "Horizons refresh failed for %s; checking stale cache",
+                spacecraft_id,
+                exc_info=True,
+            )
+            with _STATE_CACHE_LOCK:
+                stale_entry = _STATE_CACHE.get(key)
+            if stale_entry:
+                stale_limit = timedelta(
+                    seconds=cache_setting(
+                        "VOYAGER_CACHE_MAX_STALE_SECONDS",
+                        DEFAULT_CACHE_MAX_STALE_SECONDS,
+                    )
+                )
+                if (
+                    datetime.now(UTC) - stale_entry.response.retrieved_at_utc
+                    <= stale_limit
+                ):
+                    return stale_entry.response.model_copy(
+                        deep=True,
+                        update={
+                            "cache_status": "stale",
+                            "cache_expires_at_utc": stale_entry.expires_at_utc,
+                        },
+                    )
+            raise
+
+        ttl = timedelta(
+            seconds=cache_setting(
+                "VOYAGER_CACHE_TTL_SECONDS",
+                DEFAULT_CACHE_TTL_SECONDS,
+            )
+        )
+        expires_at = datetime.now(UTC) + ttl
+        cached = response.model_copy(
+            update={
+                "cache_status": "current",
+                "cache_expires_at_utc": expires_at,
+            }
+        )
+        isolated = cached.model_copy(deep=True)
+        with _STATE_CACHE_LOCK:
+            _STATE_CACHE[key] = _CacheEntry(isolated, expires_at)
+        return isolated.model_copy(deep=True)
+
+
+def get_current_voyager_1_state() -> SpacecraftResponse:
+    """Fetch the most recent whole-hour Voyager 1 state."""
+    return get_current_spacecraft_state("voyager-1")
+
+
+def get_current_voyager_2_state() -> SpacecraftResponse:
+    """Fetch the most recent whole-hour Voyager 2 state."""
+    return get_current_spacecraft_state("voyager-2")
 
 
 if __name__ == "__main__":

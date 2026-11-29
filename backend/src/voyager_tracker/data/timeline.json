@@ -1,0 +1,72 @@
+[
+  {
+    "spacecraft": "Voyager 2",
+    "date": "1977-08-20",
+    "title": "Voyager 2 launches",
+    "description": "Voyager 2 launches from NASA's Kennedy Space Center.",
+    "source_url": "https://science.nasa.gov/mission/voyager/timeline/"
+  },
+  {
+    "spacecraft": "Voyager 1",
+    "date": "1977-09-05",
+    "title": "Voyager 1 launches",
+    "description": "Voyager 1 launches from NASA's Kennedy Space Center.",
+    "source_url": "https://science.nasa.gov/mission/voyager/timeline/"
+  },
+  {
+    "spacecraft": "Voyager 1",
+    "date": "1979-03-05",
+    "title": "Voyager 1 reaches closest approach to Jupiter",
+    "description": "Voyager 1 makes its closest approach to Jupiter.",
+    "source_url": "https://science.nasa.gov/mission/voyager/timeline/"
+  },
+  {
+    "spacecraft": "Voyager 2",
+    "date": "1979-07-09",
+    "title": "Voyager 2 reaches closest approach to Jupiter",
+    "description": "Voyager 2 makes its closest approach to Jupiter.",
+    "source_url": "https://science.nasa.gov/mission/voyager/timeline/"
+  },
+  {
+    "spacecraft": "Voyager 1",
+    "date": "1980-11-12",
+    "title": "Voyager 1 reaches closest approach to Saturn",
+    "description": "Voyager 1 makes its closest approach to Saturn.",
+    "source_url": "https://science.nasa.gov/mission/voyager/timeline/"
+  },
+  {
+    "spacecraft": "Voyager 2",
+    "date": "1981-08-25",
+    "title": "Voyager 2 reaches closest approach to Saturn",
+    "description": "Voyager 2 makes its closest approach to Saturn.",
+    "source_url": "https://science.nasa.gov/mission/voyager/timeline/"
+  },
+  {
+    "spacecraft": "Voyager 2",
+    "date": "1986-01-24",
+    "title": "Voyager 2 reaches closest approach to Uranus",
+    "description": "Voyager 2 becomes the first spacecraft to visit Uranus up close.",
+    "source_url": "https://science.nasa.gov/mission/voyager/timeline/"
+  },
+  {
+    "spacecraft": "Voyager 2",
+    "date": "1989-08-25",
+    "title": "Voyager 2 reaches closest approach to Neptune",
+    "description": "Voyager 2 becomes the first spacecraft to visit Neptune up close.",
+    "source_url": "https://science.nasa.gov/mission/voyager/timeline/"
+  },
+  {
+    "spacecraft": "Voyager 1",
+    "date": "2012-08-25",
+    "title": "Voyager 1 crosses the heliopause",
+    "description": "Voyager 1 enters interstellar space beyond the heliopause.",
+    "source_url": "https://science.nasa.gov/mission/voyager/timeline/"
+  },
+  {
+    "spacecraft": "Voyager 2",
+    "date": "2018-11-05",
+    "title": "Voyager 2 crosses the heliopause",
+    "description": "Voyager 2 enters interstellar space beyond the heliopause.",
+    "source_url": "https://science.nasa.gov/mission/voyager/timeline/"
+  }
+]
