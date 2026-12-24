@@ -1,10 +1,25 @@
 # =============================================================================
-# voyager-tracker backend
+# Voyager Tracker - Full-Stack Application
+#
+# Backend:  Python / FastAPI / uv
+# Frontend: Next.js / TypeScript / React / npm
 #
 # Intentionally COMMITTED (do not add these here):
-#   uv.lock           - reproducible, locked dependency graph
-#   .python-version   - pins the interpreter uv uses
-#   pyproject.toml
+#
+#   Backend:
+#     uv.lock           - reproducible, locked dependency graph
+#     .python-version   - pins the interpreter uv uses
+#     pyproject.toml    - Python project configuration
+#
+#   Frontend:
+#     package.json      - Node.js project configuration
+#     package-lock.json - reproducible, locked dependency graph
+#     tsconfig.json     - TypeScript configuration
+#     next.config.ts    - Next.js configuration
+#     eslint.config.mjs - ESLint configuration
+#
+#   Shared:
+#     .env.example      - environment configuration template
 # =============================================================================
 
 # -----------------------------------------------------------------------------
@@ -20,6 +35,7 @@ __pycache__/
 # Virtual environments (uv creates .venv/ by default)
 # -----------------------------------------------------------------------------
 backend/.venv/
+.venv/
 venv/
 env/
 ENV/
@@ -84,8 +100,7 @@ notebooks/**/output/
 # Secrets / environment config
 #   Commit a `.env.example` with placeholder values instead.
 # -----------------------------------------------------------------------------
-.env
-.env.*
+.env*
 !.env.example
 *.pem
 *.key
@@ -121,25 +136,11 @@ tmp/
 .benchmarks/
 
 # -----------------------------------------------------------------------------
-# JetBrains (PyCharm)
-#   Ignore user-specific state; shared run configs / code style may be committed.
+# JetBrains IDEs (PyCharm / WebStorm / IntelliJ IDEA)
 # -----------------------------------------------------------------------------
 .idea/
-.idea/workspace.xml
-.idea/tasks.xml
-.idea/usage.statistics.xml
-.idea/dictionaries/
-.idea/shelf/
-.idea/httpRequests/
-.idea/dataSources/
-.idea/dataSources.local.xml
-.idea/sqldialects.xml
-.idea/caches/
-.idea/libraries/
-.idea/jarRepositories.xml
-.idea/aws.xml
-.idea/copilot*
-.idea/**/*.local.xml
+*.iml
+*.ipr
 *.iws
 out/
 
@@ -156,6 +157,65 @@ out/
 .history/
 *.vsix
 *.code-workspace
+
+# -----------------------------------------------------------------------------
+# Node.js / JavaScript package managers
+# -----------------------------------------------------------------------------
+node_modules/
+.npm/
+.pnpm-store/
+.pnp
+.pnp.*
+
+# Yarn
+/frontend/.yarn/*
+!/frontend/.yarn/patches/
+!/frontend/.yarn/plugins/
+!/frontend/.yarn/releases/
+!/frontend/.yarn/sdks/
+!/frontend/.yarn/versions/
+
+# Package manager logs
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+.pnpm-debug.log*
+lerna-debug.log*
+
+# -----------------------------------------------------------------------------
+# Next.js / React / Turbopack
+# -----------------------------------------------------------------------------
+.next/
+out/
+next-env.d.ts
+.turbo/
+.swc/
+
+# -----------------------------------------------------------------------------
+# TypeScript
+# -----------------------------------------------------------------------------
+*.tsbuildinfo
+
+# -----------------------------------------------------------------------------
+# Frontend testing / coverage
+# -----------------------------------------------------------------------------
+coverage/
+.nyc_output/
+playwright-report/
+/frontend/playwright/.cache/
+/frontend/playwright/.auth/
+test-results/
+blob-report/
+.vitest/
+.eslintcache
+.stylelintcache
+
+# -----------------------------------------------------------------------------
+# Frontend deployment platforms
+# -----------------------------------------------------------------------------
+.vercel/
+.netlify/
 
 # -----------------------------------------------------------------------------
 # OS cruft
