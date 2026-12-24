@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from "react";
 
 import { FailureState, LoadingState } from "@/components/request-state";
 import { SpacecraftCard } from "@/components/spacecraft-card";
+import { ImageGallery } from "@/components/image-gallery";
 import { getSpacecraft, getSpacecraftSummary } from "@/lib/api";
 import { classifyRequestError, type RequestFailure } from "@/lib/request-state";
 import type { SpacecraftResponse, SpacecraftSummary } from "@/types/api";
@@ -150,6 +151,7 @@ export default function Home() {
           ))}
         </section>
       )}
+      <ImageGallery />
     </main>
   );
 }

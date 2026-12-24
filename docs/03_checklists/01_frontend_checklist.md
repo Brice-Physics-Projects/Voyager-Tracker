@@ -83,16 +83,16 @@ units, epochs, or retrieval timestamps.
 
 ## 6. Build the Image Gallery
 
-- [ ] Render bounded NASA image results with thumbnails and usable larger image links.
-- [ ] Display each asset's title, description, date, center, NASA ID, credit, and source
+- [X] Render bounded NASA image results with thumbnails and usable larger image links.
+- [X] Display each asset's title, description, date, center, NASA ID, credit, and source
       link.
-- [ ] Preserve asset-specific attribution; do not assume every image has identical usage
+- [X] Preserve asset-specific attribution; do not assume every image has identical usage
       terms.
-- [ ] Render descriptions as text, never as raw upstream HTML.
-- [ ] Handle absent descriptions, dates, credits, thumbnails, and image links.
-- [ ] Add validated next/previous pagination or a bounded load-more interaction.
-- [ ] Use separate query state for Voyager 1 and Voyager 2 gallery results.
-- [ ] Link collection/source items to the upstream NASA asset rather than copying
+- [X] Render descriptions as text, never as raw upstream HTML.
+- [X] Handle absent descriptions, dates, credits, thumbnails, and image links.
+- [X] Add validated next/previous pagination or a bounded load-more interaction.
+- [X] Use separate query state for Voyager 1 and Voyager 2 gallery results.
+- [X] Link collection/source items to the upstream NASA asset rather than copying
       attribution assumptions.
 
 **Completion:** The gallery displays usable NASA assets with provenance and defensive

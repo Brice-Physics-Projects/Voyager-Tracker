@@ -131,6 +131,125 @@ body {
   gap: 1rem;
 }
 
+.gallery-section {
+  margin-top: 3rem;
+  border-top: 1px solid #dbe3ea;
+  padding-top: 2rem;
+}
+
+.section-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-bottom: 1rem;
+}
+
+.section-header h2 {
+  margin: 0.25rem 0 0;
+  font-size: 2rem;
+}
+
+.gallery-count {
+  color: #64748b;
+  margin: 0 0 1rem;
+}
+
+.image-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  gap: 1rem;
+}
+
+.image-card {
+  overflow: hidden;
+  border: 1px solid #dbe3ea;
+  border-radius: 0.75rem;
+  background: #fff;
+}
+
+.image-thumbnail,
+.image-placeholder {
+  width: 100%;
+  height: 180px;
+  object-fit: cover;
+  background: #eef2f6;
+}
+
+.image-placeholder {
+  display: grid;
+  place-items: center;
+  color: #64748b;
+}
+
+.image-card-body {
+  padding: 1rem;
+}
+
+.image-card-body h3 {
+  margin: 0;
+  font-size: 1.125rem;
+}
+
+.image-card-body > p {
+  color: #475569;
+  line-height: 1.5;
+}
+
+.image-metadata {
+  margin: 1rem 0;
+}
+
+.image-metadata div {
+  display: grid;
+  grid-template-columns: 4.5rem 1fr;
+  gap: 0.5rem;
+  padding: 0.25rem 0;
+}
+
+.image-metadata dt {
+  color: #64748b;
+  font-size: 0.8125rem;
+}
+
+.image-metadata dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.image-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1rem;
+}
+
+.image-links a,
+.gallery-pagination button {
+  color: #0f172a;
+  font-weight: 700;
+}
+
+.gallery-pagination {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 1rem;
+  margin-top: 1.25rem;
+}
+
+.gallery-pagination button {
+  border: 1px solid #94a3b8;
+  border-radius: 0.5rem;
+  background: #fff;
+  padding: 0.5rem 0.75rem;
+  cursor: pointer;
+}
+
+.gallery-pagination button:disabled {
+  cursor: not-allowed;
+  opacity: 0.45;
+}
+
 .spacecraft-card {
   padding: 1.25rem;
 }
@@ -197,6 +316,12 @@ body {
 @media (max-width: 600px) {
   .page-shell {
     padding: 2rem 0;
+  }
+
+  .section-header,
+  .view-toggle {
+    align-items: flex-start;
+    flex-direction: column;
   }
 
   .status-card,
