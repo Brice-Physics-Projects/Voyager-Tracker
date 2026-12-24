@@ -19,15 +19,15 @@ production build.
 
 ## 2. Define API Configuration and Types
 
-- [ ] Centralize the backend base URL, defaulting to `http://localhost:8000`.
-- [ ] Define TypeScript types for spacecraft responses, combined summaries, image
+- [X] Centralize the backend base URL, defaulting to `http://localhost:8000`.
+- [X] Define TypeScript types for spacecraft responses, combined summaries, image
       responses, and timeline responses.
-- [ ] Include spacecraft, state epoch, retrieval time, cache status, cache expiration,
+- [X] Include spacecraft, state epoch, retrieval time, cache status, cache expiration,
       provenance, frame, units, origin, Earth distance, and light-time fields.
-- [ ] Preserve numeric values from the backend rather than formatting them in the API
+- [X] Preserve numeric values from the backend rather than formatting them in the API
       layer.
-- [ ] Use `voyager-1` and `voyager-2` as spacecraft route identifiers.
-- [ ] Model `detail` error responses from the backend consistently.
+- [X] Use `voyager-1` and `voyager-2` as spacecraft route identifiers.
+- [X] Model `detail` error responses from the backend consistently.
 
 **Completion:** API calls are strongly typed and frontend data assumptions match the
 FastAPI response schemas.
