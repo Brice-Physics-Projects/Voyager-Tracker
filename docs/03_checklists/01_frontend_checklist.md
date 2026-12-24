@@ -49,15 +49,15 @@ backend responses through the documented routes.
 
 ## 4. Handle Loading and Failure States
 
-- [ ] Add loading states that do not imply live telemetry while requests are pending.
-- [ ] Display a controlled unavailable state for 503 responses.
-- [ ] Display a controlled upstream error state for 502 responses.
-- [ ] Display a controlled timeout state for 504 responses.
-- [ ] Render combined-endpoint partial failures without hiding successful spacecraft
+- [X] Add loading states that do not imply live telemetry while requests are pending.
+- [X] Display a controlled unavailable state for 503 responses.
+- [X] Display a controlled upstream error state for 502 responses.
+- [X] Display a controlled timeout state for 504 responses.
+- [X] Render combined-endpoint partial failures without hiding successful spacecraft
       entries.
-- [ ] Display `cache_status="stale"` clearly as stale data rather than current data.
-- [ ] Show cache expiration only as server metadata, not as a spacecraft state epoch.
-- [ ] Prevent stale or failed requests from being presented as successful unverified
+- [X] Display `cache_status="stale"` clearly as stale data rather than current data.
+- [X] Show cache expiration only as server metadata, not as a spacecraft state epoch.
+- [X] Prevent stale or failed requests from being presented as successful unverified
       telemetry.
 
 **Completion:** Users can distinguish loading, success, partial success, unavailable,
