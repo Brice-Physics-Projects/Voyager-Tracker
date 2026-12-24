@@ -250,6 +250,87 @@ body {
   opacity: 0.45;
 }
 
+.timeline-section {
+  margin-top: 3rem;
+  border-top: 1px solid #dbe3ea;
+  padding-top: 2rem;
+}
+
+.historical-note {
+  border-left: 3px solid #94a3b8;
+  color: #475569;
+  margin: 0 0 1.25rem;
+  padding-left: 0.75rem;
+}
+
+.timeline-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border-left: 2px solid #cbd5e1;
+}
+
+.timeline-list li {
+  display: grid;
+  grid-template-columns: 11rem 1fr;
+  gap: 1.25rem;
+  margin-left: -0.5rem;
+  padding: 0 0 1.25rem 0.5rem;
+}
+
+.timeline-list li::before {
+  content: "";
+  grid-column: 1;
+  width: 0.75rem;
+  height: 0.75rem;
+  margin: 0.2rem 0 0 -0.31rem;
+  border: 2px solid #fff;
+  border-radius: 999px;
+  background: #64748b;
+  box-shadow: 0 0 0 1px #64748b;
+  grid-row: 1;
+  position: absolute;
+}
+
+.timeline-list time {
+  grid-column: 1;
+  color: #64748b;
+  font-size: 0.875rem;
+  padding-left: 0.75rem;
+}
+
+.timeline-list article {
+  grid-column: 2;
+  grid-row: 1;
+  border: 1px solid #dbe3ea;
+  border-radius: 0.75rem;
+  background: #fff;
+  padding: 1rem;
+}
+
+.timeline-list article h3 {
+  margin: 0.25rem 0;
+}
+
+.timeline-list article p {
+  line-height: 1.5;
+}
+
+.timeline-spacecraft {
+  color: #64748b;
+  font-size: 0.75rem;
+  font-weight: 700;
+  margin: 0;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+}
+
+.external-label,
+.source-unavailable {
+  color: #64748b;
+  font-size: 0.8125rem;
+}
+
 .spacecraft-card {
   padding: 1.25rem;
 }
@@ -322,6 +403,19 @@ body {
   .view-toggle {
     align-items: flex-start;
     flex-direction: column;
+  }
+
+  .timeline-list li {
+    grid-template-columns: 1fr;
+  }
+
+  .timeline-list time,
+  .timeline-list article {
+    grid-column: 1;
+  }
+
+  .timeline-list article {
+    grid-row: 2;
   }
 
   .status-card,

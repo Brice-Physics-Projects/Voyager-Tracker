@@ -100,13 +100,13 @@ handling of incomplete metadata.
 
 ## 7. Build the Mission Timeline
 
-- [ ] Render chronological milestones from `/api/timeline`.
-- [ ] Add filters for all milestones, Voyager 1, and Voyager 2.
-- [ ] Display spacecraft, date, title, description, and source URL.
-- [ ] Open source links safely and visibly.
-- [ ] Preserve historical event dates without presenting them as current status.
-- [ ] Add clear empty and unavailable states.
-- [ ] Keep milestone order chronological.
+- [X] Render chronological milestones from `/api/timeline`.
+- [X] Add filters for all milestones, Voyager 1, and Voyager 2.
+- [X] Display spacecraft, date, title, description, and source URL.
+- [X] Open source links safely and visibly.
+- [X] Preserve historical event dates without presenting them as current status.
+- [X] Add clear empty and unavailable states.
+- [X] Keep milestone order chronological.
 
 **Completion:** The timeline is sourced, readable, and clearly separated from live
 position and telemetry data.
