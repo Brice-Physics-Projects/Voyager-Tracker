@@ -3,49 +3,18 @@
 import { useCallback, useEffect, useState } from "react";
 
 import { FailureState, LoadingState } from "@/components/request-state";
-import { getSpacecraftSummary } from "@/lib/api";
+import { SpacecraftCard } from "@/components/spacecraft-card";
+import { getSpacecraft, getSpacecraftSummary } from "@/lib/api";
 import { classifyRequestError, type RequestFailure } from "@/lib/request-state";
 import type { SpacecraftResponse, SpacecraftSummary } from "@/types/api";
 
-function formatTimestamp(value: string): string {
-  const date = new Date(value);
-  return Number.isNaN(date.getTime()) ? value : date.toLocaleString();
-}
-
-function SpacecraftCard({ response }: { response: SpacecraftResponse }) {
-  const stale = response.cache_status === "stale";
-
-  return (
-    <article className={stale ? "spacecraft-card stale" : "spacecraft-card"}>
-      <header>
-        <h2>{response.spacecraft}</h2>
-        {stale && <span className="stale-label">Stale cached data</span>}
-      </header>
-      <dl>
-        <div>
-          <dt>Position epoch</dt>
-          <dd>{formatTimestamp(response.state.epoch_utc)}</dd>
-        </div>
-        <div>
-          <dt>Retrieved at</dt>
-          <dd>{formatTimestamp(response.retrieved_at_utc)}</dd>
-        </div>
-        {response.cache_expires_at_utc && (
-          <div>
-            <dt>Cache expiration</dt>
-            <dd>{formatTimestamp(response.cache_expires_at_utc)}</dd>
-          </div>
-        )}
-      </dl>
-      <p className="ephemeris-note">
-        Calculated ephemeris data, not live engineering telemetry.
-      </p>
-    </article>
-  );
-}
+type ViewMode = "combined" | "detailed";
 
 export default function Home() {
+  const [mode, setMode] = useState<ViewMode>("combined");
   const [summary, setSummary] = useState<SpacecraftSummary | null>(null);
+  const [details, setDetails] = useState<SpacecraftResponse[]>([]);
+  const [detailUnavailable, setDetailUnavailable] = useState<string[]>([]);
   const [failure, setFailure] = useState<RequestFailure | null>(null);
   const [loading, setLoading] = useState(true);
   const [attempt, setAttempt] = useState(0);
@@ -54,15 +23,51 @@ export default function Home() {
     setLoading(true);
     setFailure(null);
     setSummary(null);
+    setDetails([]);
+    setDetailUnavailable([]);
     setAttempt((value) => value + 1);
   }, []);
 
   useEffect(() => {
     let active = true;
 
-    getSpacecraftSummary()
+    const load =
+      mode === "combined"
+        ? getSpacecraftSummary()
+        : Promise.allSettled([
+            getSpacecraft("voyager-1"),
+            getSpacecraft("voyager-2"),
+          ]).then((results) => results);
+
+    load
       .then((data) => {
-        if (active) setSummary(data);
+        if (!active) return;
+        if (mode === "combined") {
+          setSummary(data as SpacecraftSummary);
+          setDetails([]);
+        } else {
+          const results = data as PromiseSettledResult<SpacecraftResponse>[];
+          setDetails(
+            results
+              .filter(
+                (
+                  result,
+                ): result is PromiseFulfilledResult<SpacecraftResponse> =>
+                  result.status === "fulfilled",
+              )
+              .map((result) => result.value),
+          );
+          setDetailUnavailable(
+            results
+              .map((result, index) =>
+                result.status === "rejected"
+                  ? `Voyager ${index + 1}: ${classifyRequestError(result.reason).detail}`
+                  : null,
+              )
+              .filter((detail): detail is string => detail !== null),
+          );
+          setSummary(null);
+        }
       })
       .catch((error: unknown) => {
         if (active) setFailure(classifyRequestError(error));
@@ -74,7 +79,19 @@ export default function Home() {
     return () => {
       active = false;
     };
-  }, [attempt]);
+  }, [attempt, mode]);
+
+  const selectMode = (nextMode: ViewMode) => {
+    setLoading(true);
+    setFailure(null);
+    setSummary(null);
+    setDetails([]);
+    setDetailUnavailable([]);
+    setMode(nextMode);
+  };
+
+  const displayResponses =
+    mode === "combined" ? (summary?.spacecraft ?? []) : details;
 
   return (
     <main className="page-shell">
@@ -83,32 +100,55 @@ export default function Home() {
         <h1>Voyager Tracker</h1>
       </header>
 
+      <nav className="view-toggle" aria-label="Spacecraft view">
+        <button
+          type="button"
+          aria-pressed={mode === "combined"}
+          onClick={() => selectMode("combined")}
+        >
+          Combined summary
+        </button>
+        <button
+          type="button"
+          aria-pressed={mode === "detailed"}
+          onClick={() => selectMode("detailed")}
+        >
+          Detailed views
+        </button>
+      </nav>
+
       {loading && <LoadingState />}
       {!loading && failure && (
         <FailureState failure={failure} onRetry={retry} />
       )}
-      {!loading && summary && (
-        <>
-          {summary.unavailable.length > 0 && (
-            <div className="partial-state" role="status">
-              <strong>Partial data</strong>
-              <p>
-                One or more spacecraft could not be retrieved. Available
-                calculated states are shown below.
-              </p>
-              {summary.unavailable.map((item) => (
-                <p key={item.spacecraft}>
-                  {item.spacecraft}: {item.detail}
-                </p>
-              ))}
-            </div>
-          )}
-          <section className="card-grid" aria-label="Voyager spacecraft">
-            {summary.spacecraft.map((response) => (
-              <SpacecraftCard key={response.spacecraft} response={response} />
-            ))}
-          </section>
-        </>
+      {!loading && summary && summary.unavailable.length > 0 && (
+        <div className="partial-state" role="status">
+          <strong>Partial data</strong>
+          <p>
+            One or more spacecraft could not be retrieved. Available calculated
+            states are shown below.
+          </p>
+          {summary.unavailable.map((item) => (
+            <p key={item.spacecraft}>
+              {item.spacecraft}: {item.detail}
+            </p>
+          ))}
+        </div>
+      )}
+      {!loading && detailUnavailable.length > 0 && (
+        <div className="partial-state" role="status">
+          <strong>Partial data</strong>
+          {detailUnavailable.map((detail) => (
+            <p key={detail}>{detail}</p>
+          ))}
+        </div>
+      )}
+      {!loading && displayResponses.length > 0 && (
+        <section className="card-grid" aria-label="Voyager spacecraft">
+          {displayResponses.map((response) => (
+            <SpacecraftCard key={response.spacecraft} response={response} />
+          ))}
+        </section>
       )}
     </main>
   );

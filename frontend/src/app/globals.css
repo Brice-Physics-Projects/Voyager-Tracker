@@ -104,6 +104,27 @@ body {
   padding: 1rem;
 }
 
+.view-toggle {
+  display: flex;
+  gap: 0.5rem;
+  margin-bottom: 1rem;
+}
+
+.view-toggle button {
+  border: 1px solid #94a3b8;
+  border-radius: 0.5rem;
+  background: #fff;
+  color: #0f172a;
+  padding: 0.5rem 0.75rem;
+  cursor: pointer;
+}
+
+.view-toggle button[aria-pressed="true"] {
+  border-color: #0f172a;
+  background: #0f172a;
+  color: #fff;
+}
+
 .card-grid {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
@@ -141,6 +162,11 @@ body {
 
 .spacecraft-card dl {
   margin: 1rem 0;
+}
+
+.spacecraft-card dl.provenance {
+  border-top: 1px solid #dbe3ea;
+  padding-top: 0.75rem;
 }
 
 .spacecraft-card dl div {

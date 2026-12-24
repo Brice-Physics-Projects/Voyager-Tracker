@@ -65,18 +65,18 @@ upstream failure, timeout, and stale cached data.
 
 ## 5. Build the Spacecraft Views
 
-- [ ] Create separate summary cards for Voyager 1 and Voyager 2.
-- [ ] Display the spacecraft name, position epoch, and retrieval timestamp separately.
-- [ ] Label Sun distance and speed with `km` and `km/s`.
-- [ ] Label Earth distance with Earth center and `km`.
-- [ ] Display geometric one-way and round-trip signal times in seconds or justified
+- [X] Create separate summary cards for Voyager 1 and Voyager 2.
+- [X] Display the spacecraft name, position epoch, and retrieval timestamp separately.
+- [X] Label Sun distance and speed with `km` and `km/s`.
+- [X] Label Earth distance with Earth center and `km`.
+- [X] Display geometric one-way and round-trip signal times in seconds or justified
       human-readable units.
-- [ ] Label signal times as geometric approximations and explain that spacecraft motion
+- [X] Label signal times as geometric approximations and explain that spacecraft motion
       and processing delays are excluded.
-- [ ] Display reference frame, origin, time scale, units, source, and correction.
-- [ ] Show the spacecraft position epoch as ephemeris data, not as live engineering
+- [X] Display reference frame, origin, time scale, units, source, and correction.
+- [X] Show the spacecraft position epoch as ephemeris data, not as live engineering
       telemetry.
-- [ ] Support both a detailed view and the combined summary view.
+- [X] Support both a detailed view and the combined summary view.
 
 **Completion:** Voyager cards present scientifically labeled data without mixing origins,
 units, epochs, or retrieval timestamps.
