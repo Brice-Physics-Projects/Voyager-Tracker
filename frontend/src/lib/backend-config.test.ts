@@ -19,4 +19,8 @@ describe("normalizeBackendUrl", () => {
     );
     expect(normalizeBackendUrl("not a URL")).toBe(DEFAULT_BACKEND_URL);
   });
+
+  it("supports same-origin relative paths", () => {
+    expect(normalizeBackendUrl("/api")).toBe("/api");
+  });
 });

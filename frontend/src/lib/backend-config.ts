@@ -7,6 +7,10 @@ export function normalizeBackendUrl(value?: string): string {
     return DEFAULT_BACKEND_URL;
   }
 
+  if (candidate.startsWith("/")) {
+    return candidate.replace(/\/$/, "") || "/";
+  }
+
   try {
     const url = new URL(candidate);
     if (url.protocol !== "http:" && url.protocol !== "https:") {

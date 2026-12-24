@@ -34,15 +34,15 @@ FastAPI response schemas.
 
 ## 3. Connect to the Backend
 
-- [ ] Implement a typed fetch client for the same-origin or configured backend URL.
-- [ ] Set explicit request timeouts or surface timeout failures predictably.
-- [ ] Verify browser CORS against `FRONTEND_ORIGIN`.
-- [ ] Implement `GET /health` only as a general availability check.
-- [ ] Implement `GET /api/spacecraft/{spacecraft_id}` for individual spacecraft.
-- [ ] Implement `GET /api/spacecraft` for both spacecraft summaries.
-- [ ] Implement `GET /api/images` with spacecraft, page, and page size parameters.
-- [ ] Implement `GET /api/timeline` with optional spacecraft filtering.
-- [ ] Verify a real browser request against the running FastAPI application.
+- [X] Implement a typed fetch client for the same-origin or configured backend URL.
+- [X] Set explicit request timeouts or surface timeout failures predictably.
+- [X] Verify browser CORS against `FRONTEND_ORIGIN`.
+- [X] Implement `GET /health` only as a general availability check.
+- [X] Implement `GET /api/spacecraft/{spacecraft_id}` for individual spacecraft.
+- [X] Implement `GET /api/spacecraft` for both spacecraft summaries.
+- [X] Implement `GET /api/images` with spacecraft, page, and page size parameters.
+- [X] Implement `GET /api/timeline` with optional spacecraft filtering.
+- [X] Verify a real browser request against the running FastAPI application.
 
 **Completion:** All MVP frontend data areas can retrieve live or explicitly mocked
 backend responses through the documented routes.
