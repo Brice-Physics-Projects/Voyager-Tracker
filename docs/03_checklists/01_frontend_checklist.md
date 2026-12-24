@@ -5,14 +5,14 @@ normalized data and should not be bypassed by browser-side upstream API calls.
 
 ## 1. Scaffold the Frontend
 
-- [ ] Create the frontend project with Next.js, React, and TypeScript.
-- [ ] Use a repository structure that separates routes/pages, reusable components, API
+- [X] Create the frontend project with Next.js, React, and TypeScript.
+- [X] Use a repository structure that separates routes/pages, reusable components, API
       types, API calls, formatting utilities, and tests.
-- [ ] Configure a package manager and commit its lockfile.
-- [ ] Add a script for local development, linting, type checking, formatting, tests, and
+- [X] Configure a package manager and commit its lockfile.
+- [X] Add a script for local development, linting, type checking, formatting, tests, and
       production builds.
-- [ ] Add safe environment configuration for the backend base URL.
-- [ ] Create a local setup section in the README with actual commands.
+- [X] Add safe environment configuration for the backend base URL.
+- [X] Create a local setup section in the README with actual commands.
 
 **Completion:** The frontend installs, starts locally, and produces a successful
 production build.

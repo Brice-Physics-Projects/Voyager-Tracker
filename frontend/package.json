@@ -2,11 +2,18 @@
   "name": "voyager-tracker-frontend",
   "version": "0.1.0",
   "private": true,
+  "engines": {
+    "node": ">=20.9.0"
+  },
   "scripts": {
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "lint": "eslint"
+    "lint": "eslint",
+    "typecheck": "tsc --noEmit",
+    "format": "prettier --write \"src/**/*.{ts,tsx,css,json}\" package.json tsconfig.json next.config.ts eslint.config.mjs",
+    "format:check": "prettier --check \"src/**/*.{ts,tsx,css,json}\" package.json tsconfig.json next.config.ts eslint.config.mjs",
+    "test": "vitest run"
   },
   "dependencies": {
     "next": "16.5.3",
@@ -20,7 +27,9 @@
     "@types/react-dom": "^19",
     "eslint": "^10",
     "eslint-config-next": "16.5.3",
+    "prettier": "^3.10.3",
     "tailwindcss": "4.3.3",
-    "typescript": "^5"
+    "typescript": "^5",
+    "vitest": "^1.6.1"
   }
 }

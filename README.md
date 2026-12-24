@@ -126,8 +126,6 @@ See [architecture and structure](docs/01_architecture/00_structure.md).
 
 ## Development Setup
 
-The backend is scaffolded; the frontend commands are a plan pending its creation.
-
 ### Backend
 
 From `backend/`:
@@ -141,12 +139,21 @@ Use `uv add` when introducing backend dependencies and commit both `pyproject.to
 
 ### Frontend
 
-From `frontend/`, after creating the Next.js application:
+Node.js 20 or newer is required. From `frontend/`:
 
 ```bash
 npm install
+cp .env.example .env.local
+npm run typecheck
+npm run lint
+npm test
+npm run build
 npm run dev
 ```
+
+Set `NEXT_PUBLIC_API_URL` in `frontend/.env.local` when the FastAPI backend is
+not running at `http://localhost:8000`. The default is safe for local
+development. Run the backend before opening `http://localhost:3000`.
 
 ### Backend Configuration
 
