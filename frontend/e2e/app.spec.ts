@@ -99,6 +99,13 @@ test("renders mission content and NASA images without requiring the backend", as
   await expect(
     page.getByRole("img", { name: /Voyager 2 launching/ }),
   ).toHaveAttribute("alt", /August 20, 1977/);
+  await expect(
+    page.getByText("Artist's concept, not a photograph. NASA/JPL-Caltech."),
+  ).toBeVisible();
+  await expect(page.getByText("NASA/KSC", { exact: true })).toBeVisible();
+  await expect(
+    page.getByText("NASA/JPL-Caltech", { exact: true }).first(),
+  ).toBeVisible();
 
   for (const image of await missionImages.all()) {
     await image.scrollIntoViewIfNeeded();
@@ -122,7 +129,7 @@ test("renders mission content and NASA images without requiring the backend", as
   ).toBeFocused();
 });
 
-test("renders routes without horizontal overflow and captures Phase 04 screenshots", async ({
+test("renders routes without horizontal overflow and captures Phase 05 screenshots", async ({
   page,
 }) => {
   const viewports = [
@@ -147,22 +154,32 @@ test("renders routes without horizontal overflow and captures Phase 04 screensho
     }
     await page.evaluate(() => window.scrollTo(0, 0));
     await page.screenshot({
-      path: `test-results/phase-04/landing-${viewport.name}.png`,
+      path: `test-results/phase-05/landing-${viewport.name}.png`,
       fullPage: true,
     });
 
     const landingDimensions = await page.evaluate(() => ({
       scrollWidth: document.documentElement.scrollWidth,
       clientWidth: document.documentElement.clientWidth,
+      layoutShift: performance
+        .getEntriesByType("layout-shift")
+        .reduce((total, entry) => {
+          const shift = entry as PerformanceEntry & {
+            hadRecentInput: boolean;
+            value: number;
+          };
+          return total + (shift.hadRecentInput ? 0 : shift.value);
+        }, 0),
     }));
 
     expect(landingDimensions.scrollWidth).toBeLessThanOrEqual(
       landingDimensions.clientWidth,
     );
+    expect(landingDimensions.layoutShift).toBeLessThan(0.1);
 
     await page.goto("/tracker");
     await page.screenshot({
-      path: `test-results/phase-04/tracker-${viewport.name}.png`,
+      path: `test-results/phase-05/tracker-${viewport.name}.png`,
       fullPage: true,
     });
 
@@ -172,5 +189,53 @@ test("renders routes without horizontal overflow and captures Phase 04 screensho
     }));
 
     expect(dimensions.scrollWidth).toBeLessThanOrEqual(dimensions.clientWidth);
+  }
+});
+
+test("respects reduced motion without hiding landing content", async ({
+  page,
+}) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto("/");
+
+  await expect(
+    page.getByRole("heading", {
+      name: "Humanity's Journey Into Interstellar Space",
+    }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole("heading", { name: "Two spacecraft. Two legacies." }),
+  ).toBeVisible();
+
+  const animationName = await page
+    .locator(".hero-starfield")
+    .evaluate((element) => getComputedStyle(element, "::before").animationName);
+  expect(animationName).toBe("none");
+});
+
+test("renders mission content when JavaScript is unavailable", async ({
+  browser,
+}) => {
+  const context = await browser.newContext({
+    javaScriptEnabled: false,
+    viewport: { width: 390, height: 844 },
+  });
+  const page = await context.newPage();
+
+  try {
+    await page.goto("/");
+    await expect(
+      page.getByRole("heading", {
+        name: "Humanity's Journey Into Interstellar Space",
+      }),
+    ).toBeVisible();
+    await expect(
+      page.getByRole("heading", { name: "Two spacecraft. Two legacies." }),
+    ).toBeVisible();
+    await expect(
+      page.getByRole("link", { name: "Launch Tracker" }).first(),
+    ).toBeVisible();
+  } finally {
+    await context.close();
   }
 });

@@ -40,6 +40,10 @@
   box-sizing: border-box;
 }
 
+html {
+  scroll-behavior: smooth;
+}
+
 body {
   background: var(--background);
   color: var(--foreground);
@@ -573,6 +577,10 @@ a {
   color: var(--distant-horizon);
   text-decoration: none;
   font-weight: 700;
+  transition:
+    color 180ms ease,
+    border-color 180ms ease,
+    background-color 180ms ease;
 }
 
 .desktop-navigation a {
@@ -673,7 +681,8 @@ a {
 }
 
 .hero-image,
-.hero-shade {
+.hero-shade,
+.hero-starfield {
   position: absolute;
   z-index: -1;
   inset: 0;
@@ -699,6 +708,82 @@ a {
   width: min(1120px, calc(100% - (2 * var(--page-gutter))));
   margin: 0 auto;
   padding: clamp(4rem, 11vw, 9rem) 0;
+}
+
+.hero-starfield {
+  z-index: 0;
+  pointer-events: none;
+  opacity: 0.2;
+  mix-blend-mode: screen;
+  background-image:
+    radial-gradient(1px 1px at 9% 17%, var(--starlight) 55%, transparent),
+    radial-gradient(1px 1px at 34% 72%, var(--starlight) 55%, transparent),
+    radial-gradient(1px 1px at 58% 24%, var(--starlight) 55%, transparent),
+    radial-gradient(1px 1px at 81% 63%, var(--starlight) 55%, transparent),
+    radial-gradient(1.5px 1.5px at 94% 31%, var(--starlight) 55%, transparent);
+}
+
+.hero-starfield::before,
+.hero-starfield::after {
+  position: absolute;
+  inset: 0;
+  content: "";
+}
+
+.hero-starfield::before {
+  background-image:
+    radial-gradient(1px 1px at 18% 44%, var(--starlight) 55%, transparent),
+    radial-gradient(1px 1px at 48% 11%, var(--starlight) 55%, transparent),
+    radial-gradient(1px 1px at 72% 82%, var(--starlight) 55%, transparent),
+    radial-gradient(1px 1px at 88% 49%, var(--starlight) 55%, transparent);
+  animation: starfield-drift 4.5s ease-out both;
+}
+
+.hero-starfield::after {
+  background-image:
+    radial-gradient(2px 2px at 27% 28%, var(--starlight) 55%, transparent),
+    radial-gradient(2px 2px at 67% 53%, var(--starlight) 55%, transparent),
+    radial-gradient(2px 2px at 91% 76%, var(--starlight) 55%, transparent);
+  animation: star-twinkle 3.5s ease-in-out both;
+}
+
+.hero-content {
+  position: relative;
+  z-index: 1;
+  animation: hero-content-enter 700ms ease-out both;
+}
+
+@keyframes starfield-drift {
+  from {
+    transform: translate3d(0, 0, 0);
+  }
+
+  to {
+    transform: translate3d(5px, -3px, 0);
+  }
+}
+
+@keyframes star-twinkle {
+  0%,
+  100% {
+    opacity: 0.2;
+  }
+
+  45% {
+    opacity: 0.75;
+  }
+}
+
+@keyframes hero-content-enter {
+  from {
+    opacity: 0;
+    transform: translateY(0.5rem);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
 }
 
 .hero-content h1 {
@@ -732,10 +817,14 @@ a {
   padding: 0.8rem 1.1rem;
   font-weight: 800;
   text-decoration: none;
+  transition:
+    background-color 180ms ease,
+    transform 180ms ease;
 }
 
 .hero-cta:hover {
   background: #e6c95d;
+  transform: translateY(-2px);
 }
 
 .hero-image-credit {
@@ -918,6 +1007,10 @@ a {
   border: 1px solid var(--surface-border);
   border-radius: 0.5rem;
   background: #080d17;
+  transition:
+    transform 220ms ease,
+    border-color 220ms ease,
+    box-shadow 220ms ease;
 }
 
 .preview-image {
@@ -930,6 +1023,19 @@ a {
 .preview-image img {
   object-fit: cover;
   object-position: center 57%;
+  transition: transform 400ms ease;
+}
+
+.preview-card:hover,
+.preview-card:focus-within {
+  transform: translateY(-3px);
+  border-color: var(--signal-blue);
+  box-shadow: 0 0.75rem 2rem rgba(0, 0, 0, 0.22);
+}
+
+.preview-card:hover .preview-image img,
+.preview-card:focus-within .preview-image img {
+  transform: scale(1.025);
 }
 
 .preview-date {
@@ -1200,5 +1306,7 @@ a {
   *::before,
   *::after {
     scroll-behavior: auto !important;
+    animation: none !important;
+    transition: none !important;
   }
 }

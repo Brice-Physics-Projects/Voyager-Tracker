@@ -13,6 +13,7 @@ export function HeroSection() {
         sizes="100vw"
       />
       <div className="hero-shade" aria-hidden="true" />
+      <div className="hero-starfield" aria-hidden="true" />
       <div className="hero-content">
         <p className="eyebrow">A mission beyond the familiar</p>
         <h1 id="hero-title">Humanity&apos;s Journey Into Interstellar Space</h1>
