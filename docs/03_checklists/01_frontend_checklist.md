@@ -129,14 +129,14 @@ desktop layouts.
 
 ## 9. Formatting and Interpretation
 
-- [ ] Format kilometers and kilometers per second with explicit units.
-- [ ] Use locale-aware number formatting without changing the underlying numeric values.
-- [ ] Format UTC timestamps explicitly and identify that the values are UTC.
-- [ ] Convert timestamps for display only; preserve source epoch and retrieval values in
+- [X] Format kilometers and kilometers per second with explicit units.
+- [X] Use locale-aware number formatting without changing the underlying numeric values.
+- [X] Format UTC timestamps explicitly and identify that the values are UTC.
+- [X] Convert timestamps for display only; preserve source epoch and retrieval values in
       API state.
-- [ ] Explain that Horizons positions are calculated ephemeris values, not live telemetry.
-- [ ] Add source attribution for JPL Horizons and NASA Image and Video Library assets.
-- [ ] Do not present power, signal strength, subsystem status, or engineering telemetry
+- [X] Explain that Horizons positions are calculated ephemeris values, not live telemetry.
+- [X] Add source attribution for JPL Horizons and NASA Image and Video Library assets.
+- [X] Do not present power, signal strength, subsystem status, or engineering telemetry
       unless a verified source is implemented.
 
 **Completion:** Formatted values are understandable and remain scientifically

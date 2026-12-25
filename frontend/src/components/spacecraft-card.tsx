@@ -1,4 +1,9 @@
-import { formatDuration, formatNumber, formatTimestamp } from "@/lib/format";
+import {
+  formatCacheStatus,
+  formatDuration,
+  formatNumber,
+  formatTimestamp,
+} from "@/lib/format";
 import type { SpacecraftResponse } from "@/types/api";
 
 export function SpacecraftCard({ response }: { response: SpacecraftResponse }) {
@@ -8,7 +13,9 @@ export function SpacecraftCard({ response }: { response: SpacecraftResponse }) {
     <article className={stale ? "spacecraft-card stale" : "spacecraft-card"}>
       <header>
         <h2>{response.spacecraft}</h2>
-        {stale && <span className="stale-label">Stale cached data</span>}
+        <span className={stale ? "stale-label" : "cache-label"}>
+          {formatCacheStatus(response.cache_status)}
+        </span>
       </header>
 
       <dl>
