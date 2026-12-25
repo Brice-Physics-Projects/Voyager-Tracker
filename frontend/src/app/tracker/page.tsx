@@ -154,16 +154,6 @@ export default function TrackerPage() {
       )}
       <ImageGallery />
       <MissionTimeline />
-      <footer className="attribution-footer">
-        <p>
-          Position data: NASA/JPL Horizons. Historical dates and public mission
-          information: NASA Voyager Mission Timeline.
-        </p>
-        <p>
-          Image assets: NASA Image and Video Library. Each asset retains its own
-          NASA ID and asset-specific credit.
-        </p>
-      </footer>
     </main>
   );
 }

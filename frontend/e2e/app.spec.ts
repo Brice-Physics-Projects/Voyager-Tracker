@@ -76,7 +76,7 @@ test("renders both routes without horizontal overflow and captures screenshots",
 
     await page.goto("/");
     await page.screenshot({
-      path: `test-results/phase-02/landing-${viewport.name}.png`,
+      path: `test-results/phase-03/landing-${viewport.name}.png`,
       fullPage: true,
     });
 
@@ -91,7 +91,7 @@ test("renders both routes without horizontal overflow and captures screenshots",
 
     await page.goto("/tracker");
     await page.screenshot({
-      path: `test-results/phase-02/tracker-${viewport.name}.png`,
+      path: `test-results/phase-03/tracker-${viewport.name}.png`,
       fullPage: true,
     });
 

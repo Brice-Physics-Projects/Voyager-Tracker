@@ -4,7 +4,7 @@ Next.js, React, and TypeScript interface for the Voyager Tracker FastAPI backend
 
 ## Local setup
 
-Node.js 20.9 or newer is required.
+Node.js 22.22.2 and npm 10.x are required.
 
 ```bash
 npm install
@@ -40,13 +40,22 @@ requires Google Chrome or a compatible Playwright browser install.
 
 ## Backend routes
 
-| Frontend view | Route |
-| --- | --- |
-| Combined spacecraft cards | `GET /api/spacecraft` |
-| Individual spacecraft card | `GET /api/spacecraft/{spacecraft_id}` |
-| Image gallery | `GET /api/images` |
-| Mission timeline | `GET /api/timeline` |
-| General backend availability | `GET /health` |
+| Frontend view                | Route                                 |
+| ---------------------------- | ------------------------------------- |
+| Combined spacecraft cards    | `GET /api/spacecraft`                 |
+| Individual spacecraft card   | `GET /api/spacecraft/{spacecraft_id}` |
+| Image gallery                | `GET /api/images`                     |
+| Mission timeline             | `GET /api/timeline`                   |
+| General backend availability | `GET /health`                         |
 
 The browser uses only normalized backend responses. It does not contact JPL or
 NASA upstream services directly.
+
+## Application routes
+
+| Route      | Purpose                              |
+| ---------- | ------------------------------------ |
+| `/`        | Temporary landing introduction       |
+| `/tracker` | Scientific Voyager Tracker dashboard |
+
+The shared layout provides primary navigation and project/source attribution.
