@@ -92,6 +92,13 @@ export function getHealth(): Promise<HealthResponse> {
 export function getSpacecraft(
   spacecraftId: SpacecraftId,
 ): Promise<SpacecraftResponse> {
+  if (spacecraftId !== "voyager-1" && spacecraftId !== "voyager-2") {
+    throw new ApiError(
+      "Unsupported spacecraft identifier.",
+      422,
+      "Invalid spacecraft identifier.",
+    );
+  }
   return fetchJson<SpacecraftResponse>(`/api/spacecraft/${spacecraftId}`);
 }
 

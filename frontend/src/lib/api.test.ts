@@ -5,6 +5,8 @@ import {
   ApiTimeoutError,
   getImages,
   getTimeline,
+  getSpacecraft,
+  getSpacecraftSummary,
   fetchJson,
 } from "./api";
 
@@ -82,5 +84,76 @@ describe("backend API client", () => {
 
     await getTimeline("voyager-1");
     expect(fetchMock.mock.calls[1][0]).toContain("spacecraft_id=voyager-1");
+  });
+
+  it.each([502, 503, 504])("preserves HTTP %i failures", async (status) => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn().mockResolvedValue(
+        new Response(JSON.stringify({ detail: `Status ${status}` }), {
+          status,
+          headers: { "Content-Type": "application/json" },
+        }),
+      ),
+    );
+
+    await expect(fetchJson("/api/spacecraft/voyager-1")).rejects.toMatchObject({
+      status,
+    });
+  });
+
+  it("rejects malformed JSON without claiming success", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn().mockResolvedValue(
+        new Response("not json", {
+          status: 200,
+          headers: { "Content-Type": "text/plain" },
+        }),
+      ),
+    );
+
+    await expect(fetchJson("/health")).rejects.toBeInstanceOf(ApiError);
+  });
+
+  it("mocks individual and combined spacecraft responses", async () => {
+    const fetchMock = vi.fn().mockImplementation((url: string) => {
+      if (url.endsWith("/api/spacecraft")) {
+        return Promise.resolve(
+          new Response(
+            JSON.stringify({
+              spacecraft: [],
+              unavailable: [
+                { spacecraft: "Voyager 2", detail: "request timed out" },
+              ],
+            }),
+            { status: 200 },
+          ),
+        );
+      }
+      return Promise.resolve(
+        new Response(
+          JSON.stringify({
+            spacecraft: "Voyager 1",
+            cache_status: "current",
+          }),
+          { status: 200 },
+        ),
+      );
+    });
+    vi.stubGlobal("fetch", fetchMock);
+
+    await expect(getSpacecraft("voyager-1")).resolves.toMatchObject({
+      spacecraft: "Voyager 1",
+    });
+    await expect(getSpacecraftSummary()).resolves.toMatchObject({
+      unavailable: [{ spacecraft: "Voyager 2", detail: "request timed out" }],
+    });
+  });
+
+  it("rejects unsupported spacecraft route identifiers", () => {
+    expect(() => getSpacecraft("voyager-3" as "voyager-1")).toThrow(
+      "Unsupported spacecraft identifier.",
+    );
   });
 });
