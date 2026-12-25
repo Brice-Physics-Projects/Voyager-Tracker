@@ -4,7 +4,7 @@ test("renders the key spacecraft route in a narrow viewport", async ({
   page,
 }) => {
   await page.setViewportSize({ width: 390, height: 844 });
-  await page.goto("/");
+  await page.goto("/tracker");
 
   await expect(
     page.getByRole("heading", { name: "Voyager Tracker" }),
@@ -16,4 +16,17 @@ test("renders the key spacecraft route in a narrow viewport", async ({
 
   await page.keyboard.press("Tab");
   await expect(page.getByRole("link", { name: "Skip to main content" })).toBeFocused();
+});
+
+test("navigates from the introduction to the tracker", async ({ page }) => {
+  await page.goto("/");
+
+  await expect(
+    page.getByRole("heading", { name: "Explore the Voyager spacecraft" }),
+  ).toBeVisible();
+  await page.getByRole("link", { name: "Open the Voyager Tracker" }).click();
+  await expect(page).toHaveURL(/\/tracker$/);
+  await expect(
+    page.getByRole("heading", { name: "Voyager Tracker" }),
+  ).toBeVisible();
 });
