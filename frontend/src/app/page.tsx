@@ -8,7 +8,9 @@ export default function HomePage() {
         <h1>Explore the Voyager spacecraft</h1>
       </header>
       <p>View calculated positions, mission timelines, and image galleries.</p>
-      <Link href="/tracker">Open the Voyager Tracker</Link>
+      <Link className="primary-link" href="/tracker">
+        Open the Voyager Tracker
+      </Link>
     </main>
   );
 }

@@ -30,3 +30,21 @@ test("navigates from the introduction to the tracker", async ({ page }) => {
     page.getByRole("heading", { name: "Voyager Tracker" }),
   ).toBeVisible();
 });
+
+test("renders the tracker without horizontal overflow", async ({ page }) => {
+  for (const viewport of [
+    { width: 390, height: 844 },
+    { width: 768, height: 1024 },
+    { width: 1280, height: 800 },
+  ]) {
+    await page.setViewportSize(viewport);
+    await page.goto("/tracker");
+
+    const dimensions = await page.evaluate(() => ({
+      scrollWidth: document.documentElement.scrollWidth,
+      clientWidth: document.documentElement.clientWidth,
+    }));
+
+    expect(dimensions.scrollWidth).toBeLessThanOrEqual(dimensions.clientWidth);
+  }
+});
