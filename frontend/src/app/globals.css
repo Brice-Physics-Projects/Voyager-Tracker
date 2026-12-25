@@ -26,6 +26,28 @@ body {
   margin: 0;
 }
 
+.skip-link {
+  position: fixed;
+  z-index: 100;
+  top: 0.75rem;
+  left: 0.75rem;
+  transform: translateY(-200%);
+  border-radius: 0.4rem;
+  background: #0f172a;
+  color: #fff;
+  padding: 0.75rem 1rem;
+  font-weight: 700;
+}
+
+.skip-link:focus {
+  transform: translateY(0);
+}
+
+:where(a, button, [tabindex]:not([tabindex="-1"])):focus-visible {
+  outline: 3px solid #2563eb;
+  outline-offset: 3px;
+}
+
 .page-shell {
   width: min(960px, calc(100% - 2rem));
   margin: 0 auto;
@@ -80,7 +102,6 @@ body {
   flex: 0 0 auto;
   border-radius: 999px;
   background: #94a3b8;
-  animation: pulse 1.4s ease-in-out infinite;
 }
 
 .status-error {
@@ -276,6 +297,7 @@ body {
   gap: 1.25rem;
   margin-left: -0.5rem;
   padding: 0 0 1.25rem 0.5rem;
+  position: relative;
 }
 
 .timeline-list li::before {
@@ -388,12 +410,6 @@ body {
   text-align: right;
 }
 
-@keyframes pulse {
-  50% {
-    opacity: 0.35;
-  }
-}
-
 @media (max-width: 600px) {
   .page-shell {
     padding: 2rem 0;
@@ -430,5 +446,13 @@ body {
 
   .spacecraft-card dd {
     text-align: left;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    scroll-behavior: auto !important;
   }
 }

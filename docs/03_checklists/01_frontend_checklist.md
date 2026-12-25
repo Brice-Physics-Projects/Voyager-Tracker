@@ -113,16 +113,16 @@ position and telemetry data.
 
 ## 8. Responsive Layout and Accessibility
 
-- [ ] Create a responsive desktop and mobile layout.
-- [ ] Use semantic headings, landmarks, lists, and navigation.
-- [ ] Provide keyboard-accessible cards, filters, links, pagination, and media controls.
-- [ ] Preserve visible focus indicators.
-- [ ] Meet text and control contrast requirements.
-- [ ] Provide meaningful alternative text for gallery images.
-- [ ] Do not rely on color alone for stale, unavailable, or partial-failure states.
-- [ ] Do not use animation to communicate scientific measurements or reduce access to
+- [X] Create a responsive desktop and mobile layout.
+- [X] Use semantic headings, landmarks, lists, and navigation.
+- [X] Provide keyboard-accessible cards, filters, links, pagination, and media controls.
+- [X] Preserve visible focus indicators.
+- [X] Meet text and control contrast requirements.
+- [X] Provide meaningful alternative text for gallery images.
+- [X] Do not rely on color alone for stale, unavailable, or partial-failure states.
+- [X] Do not use animation to communicate scientific measurements or reduce access to
       data.
-- [ ] Verify layouts at narrow and wide viewport widths.
+- [X] Verify layouts at narrow and wide viewport widths.
 
 **Completion:** Core workflows are usable with keyboard navigation and on mobile and
 desktop layouts.

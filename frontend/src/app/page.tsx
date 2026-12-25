@@ -96,7 +96,7 @@ export default function Home() {
     mode === "combined" ? (summary?.spacecraft ?? []) : details;
 
   return (
-    <main className="page-shell">
+    <main id="main-content" className="page-shell" tabIndex={-1}>
       <header className="page-header">
         <p className="eyebrow">Calculated positions</p>
         <h1>Voyager Tracker</h1>
