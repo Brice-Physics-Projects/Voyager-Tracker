@@ -87,7 +87,7 @@ test("renders mission content and NASA images without requiring the backend", as
       name: "From calculated positions to historic encounters",
     }),
   ).toBeVisible();
-  await expect(page.locator('a[href="/tracker"]')).toHaveCount(7);
+  await expect(page.locator('.mission-page a[href="/tracker"]')).toHaveCount(5);
   const missionImages = page.locator(".mission-page img");
   await expect(missionImages).toHaveCount(3);
   await expect(
@@ -129,13 +129,13 @@ test("renders mission content and NASA images without requiring the backend", as
   ).toBeFocused();
 });
 
-test("renders routes without horizontal overflow and captures Phase 05 screenshots", async ({
+test("renders routes without horizontal overflow and captures Phase 06 screenshots", async ({
   page,
 }) => {
   const viewports = [
-    { name: "mobile", width: 390, height: 844 },
+    { name: "mobile", width: 375, height: 812 },
     { name: "tablet", width: 768, height: 1024 },
-    { name: "desktop", width: 1280, height: 800 },
+    { name: "desktop", width: 1440, height: 900 },
   ];
 
   for (const viewport of viewports) {
@@ -154,7 +154,7 @@ test("renders routes without horizontal overflow and captures Phase 05 screensho
     }
     await page.evaluate(() => window.scrollTo(0, 0));
     await page.screenshot({
-      path: `test-results/phase-05/landing-${viewport.name}.png`,
+      path: `test-results/phase-06/landing-${viewport.name}.png`,
       fullPage: true,
     });
 
@@ -179,16 +179,26 @@ test("renders routes without horizontal overflow and captures Phase 05 screensho
 
     await page.goto("/tracker");
     await page.screenshot({
-      path: `test-results/phase-05/tracker-${viewport.name}.png`,
+      path: `test-results/phase-06/tracker-${viewport.name}.png`,
       fullPage: true,
     });
 
     const dimensions = await page.evaluate(() => ({
       scrollWidth: document.documentElement.scrollWidth,
       clientWidth: document.documentElement.clientWidth,
+      layoutShift: performance
+        .getEntriesByType("layout-shift")
+        .reduce((total, entry) => {
+          const shift = entry as PerformanceEntry & {
+            hadRecentInput: boolean;
+            value: number;
+          };
+          return total + (shift.hadRecentInput ? 0 : shift.value);
+        }, 0),
     }));
 
     expect(dimensions.scrollWidth).toBeLessThanOrEqual(dimensions.clientWidth);
+    expect(dimensions.layoutShift).toBeLessThan(0.1);
   }
 });
 

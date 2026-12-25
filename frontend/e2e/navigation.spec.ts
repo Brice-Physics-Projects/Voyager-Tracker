@@ -19,6 +19,11 @@ test("desktop navigation exposes active routes", async ({ page }) => {
       .getByRole("navigation", { name: "Primary navigation" })
       .getByRole("link", { name: "Live Tracker" }),
   ).toHaveAttribute("aria-current", "page");
+
+  await page.goBack();
+  await expect(page).toHaveURL(/\/$/);
+  await page.goForward();
+  await expect(page).toHaveURL(/\/tracker$/);
 });
 
 test("mobile navigation opens, closes with Escape and navigates", async ({

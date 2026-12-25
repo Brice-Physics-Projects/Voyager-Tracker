@@ -23,10 +23,14 @@ describe("Navbar", () => {
   it("opens and closes the mobile menu and restores button focus on Escape", async () => {
     render(<Navbar />);
 
+    const navigation = document.getElementById("mobile-navigation");
+    expect(navigation?.hasAttribute("hidden")).toBe(true);
+
     const button = screen.getByRole("button", {
       name: "Open navigation menu",
     });
     await userEvent.click(button);
+    expect(navigation?.hasAttribute("hidden")).toBe(false);
 
     expect(
       screen
@@ -38,5 +42,6 @@ describe("Navbar", () => {
     expect(document.activeElement).toBe(
       screen.getByRole("button", { name: "Open navigation menu" }),
     );
+    expect(navigation?.hasAttribute("hidden")).toBe(true);
   });
 });

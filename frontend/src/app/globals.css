@@ -185,6 +185,10 @@ a {
   gap: 1rem;
 }
 
+.tracker-data-slot.is-loading {
+  min-height: max(38rem, calc(100svh - 12rem));
+}
+
 .gallery-section {
   margin-top: var(--section-space);
   border-top: 1px solid var(--surface-border);
@@ -1176,6 +1180,10 @@ a {
     margin: 0 auto;
     border-top: 1px solid var(--surface-border);
     padding: 0.5rem 0 1rem;
+  }
+
+  .mobile-navigation[hidden] {
+    display: none;
   }
 
   .mobile-navigation a {

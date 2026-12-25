@@ -76,26 +76,25 @@ export function Navbar() {
         </button>
       </div>
 
-      {isMenuOpen && (
-        <nav
-          id="mobile-navigation"
-          className="mobile-navigation"
-          aria-label="Mobile navigation"
-        >
-          {navigationItems.map((item) => (
-            <Link
-              key={item.href}
-              href={item.href}
-              aria-current={
-                isActiveRoute(pathname, item.href) ? "page" : undefined
-              }
-              onClick={() => setMenuOpen(false)}
-            >
-              {item.label}
-            </Link>
-          ))}
-        </nav>
-      )}
+      <nav
+        id="mobile-navigation"
+        className="mobile-navigation"
+        aria-label="Mobile navigation"
+        hidden={!isMenuOpen}
+      >
+        {navigationItems.map((item) => (
+          <Link
+            key={item.href}
+            href={item.href}
+            aria-current={
+              isActiveRoute(pathname, item.href) ? "page" : undefined
+            }
+            onClick={() => setMenuOpen(false)}
+          >
+            {item.label}
+          </Link>
+        ))}
+      </nav>
     </header>
   );
 }

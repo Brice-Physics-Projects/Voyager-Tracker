@@ -119,39 +119,44 @@ export default function TrackerPage() {
         </button>
       </nav>
 
-      {loading && <LoadingState />}
-      {!loading && failure && (
-        <FailureState failure={failure} onRetry={retry} />
-      )}
-      {!loading && summary && summary.unavailable.length > 0 && (
-        <div className="partial-state" role="status">
-          <strong>Partial data</strong>
-          <p>
-            One or more spacecraft could not be retrieved. Available calculated
-            states are shown below.
-          </p>
-          {summary.unavailable.map((item) => (
-            <p key={item.spacecraft}>
-              {item.spacecraft}: {item.detail}
+      <div
+        className={`tracker-data-slot${loading ? " is-loading" : ""}`}
+        aria-busy={loading}
+      >
+        {loading && <LoadingState />}
+        {!loading && failure && (
+          <FailureState failure={failure} onRetry={retry} />
+        )}
+        {!loading && summary && summary.unavailable.length > 0 && (
+          <div className="partial-state" role="status">
+            <strong>Partial data</strong>
+            <p>
+              One or more spacecraft could not be retrieved. Available
+              calculated states are shown below.
             </p>
-          ))}
-        </div>
-      )}
-      {!loading && detailUnavailable.length > 0 && (
-        <div className="partial-state" role="status">
-          <strong>Partial data</strong>
-          {detailUnavailable.map((detail) => (
-            <p key={detail}>{detail}</p>
-          ))}
-        </div>
-      )}
-      {!loading && displayResponses.length > 0 && (
-        <section className="card-grid" aria-label="Voyager spacecraft">
-          {displayResponses.map((response) => (
-            <SpacecraftCard key={response.spacecraft} response={response} />
-          ))}
-        </section>
-      )}
+            {summary.unavailable.map((item) => (
+              <p key={item.spacecraft}>
+                {item.spacecraft}: {item.detail}
+              </p>
+            ))}
+          </div>
+        )}
+        {!loading && detailUnavailable.length > 0 && (
+          <div className="partial-state" role="status">
+            <strong>Partial data</strong>
+            {detailUnavailable.map((detail) => (
+              <p key={detail}>{detail}</p>
+            ))}
+          </div>
+        )}
+        {!loading && displayResponses.length > 0 && (
+          <section className="card-grid" aria-label="Voyager spacecraft">
+            {displayResponses.map((response) => (
+              <SpacecraftCard key={response.spacecraft} response={response} />
+            ))}
+          </section>
+        )}
+      </div>
       <ImageGallery />
       <MissionTimeline />
     </main>
