@@ -53,16 +53,76 @@ test("navigates from the introduction to the tracker", async ({ page }) => {
   await page.goto("/");
 
   await expect(
-    page.getByRole("heading", { name: "Explore the Voyager spacecraft" }),
+    page.getByRole("heading", {
+      name: "Humanity's Journey Into Interstellar Space",
+    }),
   ).toBeVisible();
-  await page.getByRole("link", { name: "Open the Voyager Tracker" }).click();
+  await page.getByRole("link", { name: "Launch Tracker" }).first().click();
   await expect(page).toHaveURL(/\/tracker$/);
   await expect(
     page.getByRole("heading", { name: "Voyager Tracker" }),
   ).toBeVisible();
 });
 
-test("renders both routes without horizontal overflow and captures screenshots", async ({
+test("renders mission content and NASA images without requiring the backend", async ({
+  page,
+}) => {
+  const backendRequests: string[] = [];
+  page.on("request", (request) => {
+    if (request.url().startsWith("http://localhost:8000/")) {
+      backendRequests.push(request.url());
+    }
+  });
+  await page.route("http://localhost:8000/**", (route) => route.abort());
+  await page.goto("/");
+
+  await expect(
+    page.getByRole("heading", { name: "A grand tour, then the unknown" }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole("heading", { name: "Two spacecraft. Two legacies." }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole("heading", {
+      name: "From calculated positions to historic encounters",
+    }),
+  ).toBeVisible();
+  await expect(page.locator('a[href="/tracker"]')).toHaveCount(7);
+  const missionImages = page.locator(".mission-page img");
+  await expect(missionImages).toHaveCount(3);
+  await expect(
+    page.getByRole("img", { name: /Artist's concept of a Voyager spacecraft/ }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole("img", { name: /Voyager 1 launching/ }),
+  ).toHaveAttribute("alt", /September 5, 1977/);
+  await expect(
+    page.getByRole("img", { name: /Voyager 2 launching/ }),
+  ).toHaveAttribute("alt", /August 20, 1977/);
+
+  for (const image of await missionImages.all()) {
+    await image.scrollIntoViewIfNeeded();
+    await expect
+      .poll(() =>
+        image.evaluate((element) => (element as HTMLImageElement).naturalWidth),
+      )
+      .toBeGreaterThan(0);
+  }
+  expect(backendRequests).toEqual([]);
+
+  await page.keyboard.press("Tab");
+  await expect(
+    page.getByRole("link", { name: "Skip to main content" }),
+  ).toBeFocused();
+  for (let tab = 0; tab < 4; tab += 1) {
+    await page.keyboard.press("Tab");
+  }
+  await expect(
+    page.getByRole("link", { name: "Launch Tracker" }).first(),
+  ).toBeFocused();
+});
+
+test("renders routes without horizontal overflow and captures Phase 04 screenshots", async ({
   page,
 }) => {
   const viewports = [
@@ -75,8 +135,19 @@ test("renders both routes without horizontal overflow and captures screenshots",
     await page.setViewportSize(viewport);
 
     await page.goto("/");
+    for (const image of await page.locator(".mission-page img").all()) {
+      await image.scrollIntoViewIfNeeded();
+      await expect
+        .poll(() =>
+          image.evaluate(
+            (element) => (element as HTMLImageElement).naturalWidth,
+          ),
+        )
+        .toBeGreaterThan(0);
+    }
+    await page.evaluate(() => window.scrollTo(0, 0));
     await page.screenshot({
-      path: `test-results/phase-03/landing-${viewport.name}.png`,
+      path: `test-results/phase-04/landing-${viewport.name}.png`,
       fullPage: true,
     });
 
@@ -91,7 +162,7 @@ test("renders both routes without horizontal overflow and captures screenshots",
 
     await page.goto("/tracker");
     await page.screenshot({
-      path: `test-results/phase-03/tracker-${viewport.name}.png`,
+      path: `test-results/phase-04/tracker-${viewport.name}.png`,
       fullPage: true,
     });
 

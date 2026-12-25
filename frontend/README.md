@@ -55,7 +55,31 @@ NASA upstream services directly.
 
 | Route      | Purpose                              |
 | ---------- | ------------------------------------ |
-| `/`        | Temporary landing introduction       |
+| `/`        | Public Voyager mission landing page  |
 | `/tracker` | Scientific Voyager Tracker dashboard |
 
 The shared layout provides primary navigation and project/source attribution.
+The landing page is server-rendered, uses static historical facts, and does not
+request backend data.
+
+## Landing page imagery and sources
+
+| Asset                                                             | NASA/JPL source and credit                                                                                    | Depiction                                     |
+| ----------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------- | --------------------------------------------- |
+| `public/images/backgrounds/voyager-deep-space-artist-concept.jpg` | [PIA21839](https://www.jpl.nasa.gov/images/pia21839-voyager-in-deep-space-artist-concept/) — NASA/JPL-Caltech | Artist's concept; not a spacecraft photograph |
+| `public/images/spacecraft/voyager-1-launch.jpg`                   | [PIA17464](https://www.jpl.nasa.gov/images/pia17464-voyager-1-launch-1977/) — NASA/KSC                        | Voyager 1 launch photograph                   |
+| `public/images/spacecraft/voyager-2-launch.jpg`                   | [PIA21744](https://www.jpl.nasa.gov/images/pia21744-voyager-2-launch/) — NASA/JPL-Caltech                     | Voyager 2 launch photograph                   |
+
+The images are served locally through `next/image`; the downloaded NASA Image
+and Video Library JPEGs are unmodified. Visible credits are shown with the
+images. NASA content is generally reusable for informational purposes when
+NASA is acknowledged, subject to the [NASA media usage guidelines](https://www.nasa.gov/nasa-brand-center/images-and-media/)
+and any asset-specific restrictions. No NASA insignia is used, and the site
+does not imply NASA endorsement.
+
+Mission facts are checked against the [NASA Voyager mission overview](https://science.nasa.gov/mission/voyager/mission-overview/),
+[NASA Voyager interstellar mission](https://science.nasa.gov/mission/voyager/interstellar-mission/),
+and [NASA Voyager fast facts](https://science.nasa.gov/mission/voyager/fast-facts/).
+The tracker distinguishes calculated ephemeris positions from direct
+spacecraft telemetry; no changing distances, speeds, or signal times appear on
+the landing page.
