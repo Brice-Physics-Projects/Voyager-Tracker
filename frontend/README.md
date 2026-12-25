@@ -1,36 +1,52 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Voyager Tracker Frontend
 
-## Getting Started
+Next.js, React, and TypeScript interface for the Voyager Tracker FastAPI backend.
 
-First, run the development server:
+## Local setup
+
+Node.js 20.9 or newer is required.
 
 ```bash
+npm install
+cp .env.example .env.local
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Start the backend at `http://localhost:8000`, then open
+`http://localhost:3000`.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+Set `NEXT_PUBLIC_API_URL` in `.env.local` to another HTTP(S) backend URL. Its
+default is `http://localhost:8000`.
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+## Environment safety
 
-## Learn More
+Variables prefixed with `NEXT_PUBLIC_` are exposed to browser code. Do not
+store credentials or secrets in them. Credentials belong on the FastAPI/backend
+side of the application.
 
-To learn more about Next.js, take a look at the following resources:
+## Quality checks
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+```bash
+npm run format:check
+npm run typecheck
+npm run lint
+npm test
+npm run test:e2e
+npm run build
+```
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+The Playwright configuration starts FastAPI and Next.js automatically and
+requires Google Chrome or a compatible Playwright browser install.
 
-## Deploy on Vercel
+## Backend routes
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+| Frontend view | Route |
+| --- | --- |
+| Combined spacecraft cards | `GET /api/spacecraft` |
+| Individual spacecraft card | `GET /api/spacecraft/{spacecraft_id}` |
+| Image gallery | `GET /api/images` |
+| Mission timeline | `GET /api/timeline` |
+| General backend availability | `GET /health` |
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+The browser uses only normalized backend responses. It does not contact JPL or
+NASA upstream services directly.

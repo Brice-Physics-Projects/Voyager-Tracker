@@ -144,27 +144,27 @@ traceable to the backend response.
 
 ## 10. Testing
 
-- [ ] Add unit tests for numeric formatting, timestamp labeling, and stale-data labels.
-- [ ] Add component tests for spacecraft cards, partial summaries, and unavailable states.
-- [ ] Add gallery tests for missing metadata and bounded pagination.
-- [ ] Add timeline tests for filtering and chronological rendering.
-- [ ] Mock individual and combined spacecraft responses with no live NASA/JPL dependency.
-- [ ] Test 502, 503, 504, invalid IDs, malformed data, and partial-failure responses.
-- [ ] Add browser tests for the key route and a narrow viewport.
-- [ ] Verify CORS through a real browser, not only backend unit tests.
-- [ ] Add tests for keyboard navigation and accessible names where tooling is available.
+- [X] Add unit tests for numeric formatting, timestamp labeling, and stale-data labels.
+- [X] Add component tests for spacecraft cards, partial summaries, and unavailable states.
+- [X] Add gallery tests for missing metadata and bounded pagination.
+- [X] Add timeline tests for filtering and chronological rendering.
+- [X] Mock individual and combined spacecraft responses with no live NASA/JPL dependency.
+- [X] Test 502, 503, 504, invalid IDs, malformed data, and partial-failure responses.
+- [X] Add browser tests for the key route and a narrow viewport.
+- [X] Verify CORS through a real browser, not only backend unit tests.
+- [X] Add tests for keyboard navigation and accessible names where tooling is available.
 
 **Completion:** The frontend has deterministic tests for successful, unavailable, stale,
 partial, malformed, and pagination states.
 
 ## 11. Documentation and Deployment Readiness
 
-- [ ] Document local frontend setup and the required backend URL.
-- [ ] Document environment variables and never place secrets in browser-exposed variables.
-- [ ] Add a safe `.env.example` for frontend configuration if environment variables are used.
-- [ ] Document which route supplies each frontend view.
-- [ ] Add source and attribution notes to the interface and project documentation.
-- [ ] Update the README to replace planning language with actual scaffold and commands.
+- [X] Document local frontend setup and the required backend URL.
+- [X] Document environment variables and never place secrets in browser-exposed variables.
+- [X] Add a safe `.env.example` for frontend configuration if environment variables are used.
+- [X] Document which route supplies each frontend view.
+- [X] Add source and attribution notes to the interface and project documentation.
+- [X] Update the README to replace planning language with actual scaffold and commands.
 - [ ] Verify production frontend origin configuration against backend CORS settings.
 - [ ] Select hosting only after checking current pricing and runtime support.
 - [ ] Configure production API base URL and no development-only reload behavior.
@@ -175,5 +175,6 @@ configuration and provenance information.
 
 ## Immediate Next Action
 
-Scaffold the Next.js/React/TypeScript frontend, centralize the backend API base URL,
-and connect one detailed spacecraft view before building the gallery and timeline.
+Choose hosting for the frontend and backend, configure exact production origins
+and API URLs, then verify `/health`, both spacecraft routes, `/api/images`, and
+`/api/timeline` from the deployed browser origin.

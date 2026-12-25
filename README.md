@@ -4,10 +4,11 @@ A public-facing web app for exploring Voyager 1 and Voyager 2 through calculated
 
 ## Project Status
 
-**Backend in development; frontend not yet implemented.** The FastAPI backend
-provides spacecraft, image search, and curated timeline routes. A browser
-interface, end-to-end integration, and deployment remain to be built and
-verified. See the [backend](docs/03_checklists/00_backend_checklist.md) and
+**Local frontend and backend implementation is available.** The FastAPI backend
+provides spacecraft, image search, and curated timeline routes. The Next.js
+frontend provides spacecraft summaries and details, NASA image search, and the
+mission timeline. Public deployment and production route verification remain
+pending. See the [backend](docs/03_checklists/00_backend_checklist.md) and
 [frontend](docs/03_checklists/01_frontend_checklist.md) checklists.
 
 ## Purpose
@@ -18,17 +19,17 @@ The project also provides practical experience with Python backend development, 
 
 ## Minimum Viable Product
 
-- [ ] Display separate summary cards for Voyager 1 and Voyager 2.
-- [ ] Retrieve calculated spacecraft positions from JPL Horizons.
-- [ ] Show distance from Earth and from the Sun in clearly labeled units.
-- [ ] Show velocity with its reference frame identified.
-- [ ] Calculate approximate one-way and round-trip signal travel times.
-- [ ] Display the position epoch and the time data was last retrieved.
-- [ ] Provide a small historic image gallery using NASA image search results.
+- [x] Display separate summary cards for Voyager 1 and Voyager 2.
+- [x] Retrieve calculated spacecraft positions from JPL Horizons.
+- [x] Show distance from Earth and from the Sun in clearly labeled units.
+- [x] Show velocity with its reference frame identified.
+- [x] Calculate approximate one-way and round-trip signal travel times.
+- [x] Display the position epoch and the time data was last retrieved.
+- [x] Provide a small historic image gallery using NASA image search results.
 - [x] Add a backend curated timeline of major mission milestones with source links.
-- [ ] Cache upstream responses and handle temporary service failures.
-- [ ] Support desktop and mobile layouts.
-- [ ] Include source attribution and image-specific credits.
+- [x] Cache upstream responses and handle temporary service failures.
+- [x] Support desktop and mobile layouts.
+- [x] Include source attribution and image-specific credits.
 
 ## Data Sources
 
@@ -80,7 +81,7 @@ Power, signal strength, and subsystem status are outside the MVP unless an appro
 
 | Layer | Initial choice | Purpose |
 | --- | --- | --- |
-| Frontend | Next.js, React, TypeScript (planned) | Responsive interface and interactive displays |
+| Frontend | Next.js, React, TypeScript | Responsive interface and interactive displays |
 | Backend | Python and FastAPI | Upstream requests, normalization, validation, and caching |
 | HTTP client | httpx2 | Requests with explicit timeouts and error handling |
 | Python tooling | uv | Dependency management and reproducible environments |
@@ -93,7 +94,7 @@ An in-memory cache is process-local and resets on restart. Introduce a shared ca
 
 ## Architecture
 
-The planned browser interface will request normalized data from FastAPI. The
+The browser interface requests normalized data from FastAPI. The
 backend queries official services, validates responses, caches results, and
 returns application schemas. The frontend should display values together with
 timestamps, units, and source information.
@@ -147,6 +148,7 @@ cp .env.example .env.local
 npm run typecheck
 npm run lint
 npm test
+npm run test:e2e
 npm run build
 npm run dev
 ```
@@ -154,6 +156,22 @@ npm run dev
 Set `NEXT_PUBLIC_API_URL` in `frontend/.env.local` when the FastAPI backend is
 not running at `http://localhost:8000`. The default is safe for local
 development. Run the backend before opening `http://localhost:3000`.
+
+`NEXT_PUBLIC_API_URL` is intentionally browser-visible. Never put credentials,
+API secrets, or private keys in `NEXT_PUBLIC_*` variables. Credentials belong on
+the FastAPI/backend side of the application.
+
+### Frontend Route Map
+
+| Frontend view | Backend route |
+| --- | --- |
+| Combined spacecraft summary | `GET /api/spacecraft` |
+| Voyager 1 or Voyager 2 detail | `GET /api/spacecraft/{spacecraft_id}` |
+| NASA image gallery | `GET /api/images` |
+| Mission timeline and filters | `GET /api/timeline` |
+| General availability | `GET /health` |
+
+The frontend never calls JPL Horizons or NASA Image and Video Library directly.
 
 ### Backend Configuration
 
@@ -169,6 +187,28 @@ variables take precedence. `FRONTEND_ORIGIN` supports comma-separated origins.
 Invalid cache values fall back to their defaults. Caches are process-local;
 position stale fallback only considers the same spacecraft and epoch key.
 Local secret files are excluded from Git.
+
+### Production Configuration
+
+Production deployment should set:
+
+| Setting | Value |
+| --- | --- |
+| Frontend `NEXT_PUBLIC_API_URL` | Public HTTPS origin of the FastAPI service |
+| Backend `FRONTEND_ORIGIN` | Exact HTTPS origin of the deployed Next.js site |
+
+Do not use a wildcard frontend origin or browser-visible secrets. Configure
+comma-separated origins only when several intentional frontend origins are
+required. After deployment, verify browser CORS preflight and each route:
+
+```text
+GET /health
+GET /api/spacecraft
+GET /api/spacecraft/voyager-1
+GET /api/spacecraft/voyager-2
+GET /api/images?spacecraft_id=voyager-1&page=1&page_size=12
+GET /api/timeline
+```
 
 ## Build Phases
 
